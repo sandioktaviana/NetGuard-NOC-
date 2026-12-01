@@ -9,6 +9,7 @@ import { Sidebar, type ActiveTab } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { UsersDirectoryView } from './components/UsersDirectoryView';
 import type { AutoReportConfig, FaultMode, IssueTicket, MonitoringSnapshot } from './types';
+import { StandaloneMonitoringEngine } from './utils/standaloneEngine';
 
 interface ToastBanner {
   id: string;
@@ -20,6 +21,7 @@ interface ToastBanner {
 export default function App() {
   const [snapshot, setSnapshot] = useState<MonitoringSnapshot | null>(null);
   const [streamConnected, setStreamConnected] = useState(false);
+  const [standaloneMode, setStandaloneMode] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
   const [selectedNodeId, setSelectedNodeId] = useState<string>('PEL-1001');
   const [searchQuery, setSearchQuery] = useState('');
@@ -37,28 +39,15 @@ export default function App() {
   const [toast, setToast] = useState<ToastBanner | null>(null);
   const seenTicketIdsRef = useRef<Set<string>>(new Set());
   const initialLoadRef = useRef(true);
+  const standaloneEngineRef = useRef<StandaloneMonitoringEngine | null>(null);
 
   const showToast = useCallback((title: string, detail: string, tone: 'info' | 'alert' = 'info') => {
     const id = String(Date.now());
     setToast({ id, title, detail, tone });
   }, []);
 
-  useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 6000);
-    return () => clearTimeout(timer);
-  }, [toast]);
-
-  // Connect to real-time SSE telemetry stream
-  useEffect(() => {
-    let eventSource: EventSource | null = null;
-
-    const applySnapshot = (data: MonitoringSnapshot) => {
+  const applySnapshot = useCallback(
+    (data: MonitoringSnapshot) => {
       if (initialLoadRef.current) {
         data.tickets.forEach((t) => seenTicketIdsRef.current.add(t.id));
         initialLoadRef.current = false;
@@ -83,14 +72,43 @@ export default function App() {
       }
 
       setSnapshot(data);
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Connect to real-time SSE telemetry stream or fallback to browser-side engine on static hosting (e.g. GitHub Pages)
+  useEffect(() => {
+    let eventSource: EventSource | null = null;
+    let standaloneTimer: ReturnType<typeof setInterval> | null = null;
+    let cancelled = false;
+
+    const activateStandaloneMode = () => {
+      if (cancelled || standaloneEngineRef.current) return;
+      const engine = new StandaloneMonitoringEngine();
+      standaloneEngineRef.current = engine;
+      setStandaloneMode(true);
+      setStreamConnected(true);
+      applySnapshot(engine.getSnapshot());
+      standaloneTimer = setInterval(() => {
+        if (!cancelled && standaloneEngineRef.current) {
+          applySnapshot(standaloneEngineRef.current.tick());
+        }
+      }, 2000);
     };
 
-    fetch('/api/state')
-      .then((res) => res.json())
-      .then((data: MonitoringSnapshot) => applySnapshot(data))
-      .catch(() => {});
-
-    const connectSse = () => {
+    const connectServerStream = () => {
+      if (cancelled) return;
       eventSource = new EventSource('/api/stream');
       eventSource.onopen = () => setStreamConnected(true);
       eventSource.onmessage = (evt) => {
@@ -106,12 +124,29 @@ export default function App() {
       };
     };
 
-    connectSse();
+    fetch('/api/state')
+      .then(async (res) => {
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          throw new Error('Backend API tidak tersedia pada hosting statis');
+        }
+        return (await res.json()) as MonitoringSnapshot;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        applySnapshot(data);
+        connectServerStream();
+      })
+      .catch(() => {
+        activateStandaloneMode();
+      });
 
     return () => {
+      cancelled = true;
       eventSource?.close();
+      if (standaloneTimer) clearInterval(standaloneTimer);
     };
-  }, [showToast]);
+  }, [applySnapshot]);
 
   // Periodically send real client-to-server ping if user registered their device
   useEffect(() => {
@@ -119,6 +154,13 @@ export default function App() {
     const interval = setInterval(async () => {
       const start = performance.now();
       try {
+        if (standaloneMode && standaloneEngineRef.current) {
+          await fetch('https://1.1.1.1/cdn-cgi/trace', { mode: 'no-cors' }).catch(() => {});
+          const rtt = Math.max(8, Math.round(performance.now() - start));
+          setMyPingMs(rtt);
+          standaloneEngineRef.current.updateClientPing(selfNodeId, rtt);
+          return;
+        }
         await fetch('/api/ping');
         const rtt = Math.max(1, Math.round(performance.now() - start));
         setMyPingMs(rtt);
@@ -132,13 +174,17 @@ export default function App() {
       }
     }, 3000);
     return () => clearInterval(interval);
-  }, [selfNodeId]);
+  }, [selfNodeId, standaloneMode]);
 
   const handleDetectMyConnection = async () => {
     setProbingSelf(true);
     try {
       const started = performance.now();
-      await fetch('/api/ping');
+      if (standaloneMode) {
+        await fetch('https://1.1.1.1/cdn-cgi/trace', { mode: 'no-cors' }).catch(() => {});
+      } else {
+        await fetch('/api/ping');
+      }
       const rtt = Math.max(1, Math.round(performance.now() - started));
       setMyPingMs(rtt);
 
@@ -158,23 +204,37 @@ export default function App() {
         });
       }
 
+      const payload = {
+        name: 'Perangkat Operator (Koneksi Anda)',
+        phone: '+62 811-0000-0001',
+        address: lat && lng ? `Lokasi Browser Terdeteksi (${lat}, ${lng})` : 'Lokasi Koneksi Operator Saat Ini',
+        district: 'Koneksi Langsung',
+        city: 'Jakarta Selatan',
+        odpCode: 'ODP-LOKAL-01',
+        plan: 'Koneksi Aktif Browser',
+        baselineMs: rtt,
+        thresholdMs: Math.max(80, rtt + 60),
+        lat,
+        lng,
+        isCurrentUserDevice: true,
+      };
+
+      if (standaloneMode && standaloneEngineRef.current) {
+        const node = standaloneEngineRef.current.addUser(payload);
+        applySnapshot(standaloneEngineRef.current.getSnapshot());
+        setSelfNodeId(node.id);
+        setSelectedNodeId(node.id);
+        showToast(
+          'Koneksi Perangkat Terdeteksi',
+          `Latensi aktual Anda ${rtt} ms. Perangkat kini dipantau secara real-time.`
+        );
+        return;
+      }
+
       const res = await fetch('/api/nodes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: 'Perangkat Operator (Koneksi Anda)',
-          phone: '+62 811-0000-0001',
-          address: lat && lng ? `Lokasi Browser Terdeteksi (${lat}, ${lng})` : 'Lokasi Koneksi Operator Saat Ini',
-          district: 'Koneksi Langsung',
-          city: 'Jakarta Selatan',
-          odpCode: 'ODP-LOKAL-01',
-          plan: 'Koneksi Aktif Browser',
-          baselineMs: rtt,
-          thresholdMs: Math.max(80, rtt + 60),
-          lat,
-          lng,
-          isCurrentUserDevice: true,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -204,6 +264,17 @@ export default function App() {
     lat?: number;
     lng?: number;
   }) => {
+    if (standaloneMode && standaloneEngineRef.current) {
+      const node = standaloneEngineRef.current.addUser(payload);
+      applySnapshot(standaloneEngineRef.current.getSnapshot());
+      setSelectedNodeId(node.id);
+      showToast(
+        'Pengguna Ditambahkan',
+        `${node.name} (${node.address}) mulai dipantau oleh sistem.`
+      );
+      return;
+    }
+
     const res = await fetch('/api/nodes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -223,6 +294,11 @@ export default function App() {
   };
 
   const handleTriggerFault = async (nodeId: string, faultMode: FaultMode) => {
+    if (standaloneMode && standaloneEngineRef.current) {
+      standaloneEngineRef.current.triggerFault(nodeId, faultMode);
+      applySnapshot(standaloneEngineRef.current.getSnapshot());
+      return;
+    }
     await fetch(`/api/nodes/${nodeId}/fault`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -231,6 +307,17 @@ export default function App() {
   };
 
   const handleSimulateRandomFault = async () => {
+    if (standaloneMode && standaloneEngineRef.current) {
+      const chosen = standaloneEngineRef.current.simulateRandomFault();
+      if (!chosen) {
+        showToast('Simulasi Tidak Tersedia', 'Semua node sedang bermasalah.', 'alert');
+        return;
+      }
+      applySnapshot(standaloneEngineRef.current.getSnapshot());
+      setSelectedNodeId(chosen.id);
+      return;
+    }
+
     const res = await fetch('/api/simulate-random-fault', { method: 'POST' });
     if (!res.ok) {
       const data = await res.json();
@@ -244,6 +331,11 @@ export default function App() {
   };
 
   const handleUpdateAutoConfig = async (patch: Partial<AutoReportConfig>) => {
+    if (standaloneMode && standaloneEngineRef.current) {
+      standaloneEngineRef.current.updateAutoConfig(patch);
+      applySnapshot(standaloneEngineRef.current.getSnapshot());
+      return;
+    }
     await fetch('/api/auto-report-config', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -257,6 +349,16 @@ export default function App() {
     eta: string,
     note: string
   ) => {
+    if (standaloneMode && standaloneEngineRef.current) {
+      standaloneEngineRef.current.dispatchPending(ticketId, technician, eta, note);
+      applySnapshot(standaloneEngineRef.current.getSnapshot());
+      showToast(
+        'Status Struk Pending Diaktifkan',
+        `Tiket ${ticketId} sedang ditangani oleh ${technician} (Estimasi: ${eta}).`
+      );
+      return;
+    }
+
     await fetch(`/api/tickets/${ticketId}/pending`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -269,6 +371,11 @@ export default function App() {
   };
 
   const handleAddRepairNote = async (ticketId: string, message: string) => {
+    if (standaloneMode && standaloneEngineRef.current) {
+      standaloneEngineRef.current.addRepairNote(ticketId, message);
+      applySnapshot(standaloneEngineRef.current.getSnapshot());
+      return;
+    }
     await fetch(`/api/tickets/${ticketId}/notes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -277,6 +384,16 @@ export default function App() {
   };
 
   const handleResolveTicket = async (ticketId: string, resolutionNote: string) => {
+    if (standaloneMode && standaloneEngineRef.current) {
+      standaloneEngineRef.current.resolveTicket(ticketId, resolutionNote);
+      applySnapshot(standaloneEngineRef.current.getSnapshot());
+      showToast(
+        'Struk & Perbaikan Selesai',
+        `Tiket ${ticketId} ditutup dan koneksi pelanggan kembali normal.`
+      );
+      return;
+    }
+
     await fetch(`/api/tickets/${ticketId}/resolve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

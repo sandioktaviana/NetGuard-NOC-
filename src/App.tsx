@@ -1,0 +1,504 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, AlertCircle, CheckCircle2, MapPin, Users, Wrench, X } from 'lucide-react';
+import { LocationMapView } from './components/LocationMapView';
+import { AddUserModal, DispatchRepairModal } from './components/Modals';
+import { OverviewTelemetry } from './components/OverviewTelemetry';
+import { PendingReportsView } from './components/PendingReportsView';
+import { ReceiptModal } from './components/ReceiptModal';
+import { Sidebar, type ActiveTab } from './components/Sidebar';
+import { TopBar } from './components/TopBar';
+import { UsersDirectoryView } from './components/UsersDirectoryView';
+import type { AutoReportConfig, FaultMode, IssueTicket, MonitoringSnapshot } from './types';
+
+interface ToastBanner {
+  id: string;
+  title: string;
+  detail: string;
+  tone: 'info' | 'alert';
+}
+
+export default function App() {
+  const [snapshot, setSnapshot] = useState<MonitoringSnapshot | null>(null);
+  const [streamConnected, setStreamConnected] = useState(false);
+  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+  const [selectedNodeId, setSelectedNodeId] = useState<string>('PEL-1001');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const [addUserOpen, setAddUserOpen] = useState(false);
+  const [dispatchTicket, setDispatchTicket] = useState<IssueTicket | null>(null);
+  const [receiptTicketId, setReceiptTicketId] = useState<string | null>(null);
+
+  const [probingSelf, setProbingSelf] = useState(false);
+  const [myPingMs, setMyPingMs] = useState<number | null>(null);
+  const [selfNodeId, setSelfNodeId] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const [toast, setToast] = useState<ToastBanner | null>(null);
+  const seenTicketIdsRef = useRef<Set<string>>(new Set());
+  const initialLoadRef = useRef(true);
+
+  const showToast = useCallback((title: string, detail: string, tone: 'info' | 'alert' = 'info') => {
+    const id = String(Date.now());
+    setToast({ id, title, detail, tone });
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  // Connect to real-time SSE telemetry stream
+  useEffect(() => {
+    let eventSource: EventSource | null = null;
+
+    const applySnapshot = (data: MonitoringSnapshot) => {
+      if (initialLoadRef.current) {
+        data.tickets.forEach((t) => seenTicketIdsRef.current.add(t.id));
+        initialLoadRef.current = false;
+      } else {
+        for (const t of data.tickets) {
+          if (!seenTicketIdsRef.current.has(t.id)) {
+            seenTicketIdsRef.current.add(t.id);
+            if (t.status === 'auto_reported' || t.status === 'pending_repair') {
+              showToast(
+                `Auto-Lapor CS (${t.receiptNumber}): ${t.userName}`,
+                `${t.summary} — Dilaporkan otomatis ke CS sebelum pelanggan melapor (${t.address}).`,
+                'alert'
+              );
+            }
+          }
+        }
+      }
+
+      const selfNode = data.nodes.find((n) => n.isCurrentUserDevice);
+      if (selfNode) {
+        setSelfNodeId(selfNode.id);
+      }
+
+      setSnapshot(data);
+    };
+
+    fetch('/api/state')
+      .then((res) => res.json())
+      .then((data: MonitoringSnapshot) => applySnapshot(data))
+      .catch(() => {});
+
+    const connectSse = () => {
+      eventSource = new EventSource('/api/stream');
+      eventSource.onopen = () => setStreamConnected(true);
+      eventSource.onmessage = (evt) => {
+        try {
+          const data = JSON.parse(evt.data) as MonitoringSnapshot;
+          applySnapshot(data);
+        } catch {
+          // ignore malformed payload
+        }
+      };
+      eventSource.onerror = () => {
+        setStreamConnected(false);
+      };
+    };
+
+    connectSse();
+
+    return () => {
+      eventSource?.close();
+    };
+  }, [showToast]);
+
+  // Periodically send real client-to-server ping if user registered their device
+  useEffect(() => {
+    if (!selfNodeId) return;
+    const interval = setInterval(async () => {
+      const start = performance.now();
+      try {
+        await fetch('/api/ping');
+        const rtt = Math.max(1, Math.round(performance.now() - start));
+        setMyPingMs(rtt);
+        await fetch(`/api/nodes/${selfNodeId}/client-ping`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pingMs: rtt }),
+        });
+      } catch {
+        // ignore transient ping error
+      }
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [selfNodeId]);
+
+  const handleDetectMyConnection = async () => {
+    setProbingSelf(true);
+    try {
+      const started = performance.now();
+      await fetch('/api/ping');
+      const rtt = Math.max(1, Math.round(performance.now() - started));
+      setMyPingMs(rtt);
+
+      let lat: number | undefined;
+      let lng: number | undefined;
+      if (navigator.geolocation) {
+        await new Promise<void>((resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              lat = Number(pos.coords.latitude.toFixed(4));
+              lng = Number(pos.coords.longitude.toFixed(4));
+              resolve();
+            },
+            () => resolve(),
+            { timeout: 2500 }
+          );
+        });
+      }
+
+      const res = await fetch('/api/nodes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Perangkat Operator (Koneksi Anda)',
+          phone: '+62 811-0000-0001',
+          address: lat && lng ? `Lokasi Browser Terdeteksi (${lat}, ${lng})` : 'Lokasi Koneksi Operator Saat Ini',
+          district: 'Koneksi Langsung',
+          city: 'Jakarta Selatan',
+          odpCode: 'ODP-LOKAL-01',
+          plan: 'Koneksi Aktif Browser',
+          baselineMs: rtt,
+          thresholdMs: Math.max(80, rtt + 60),
+          lat,
+          lng,
+          isCurrentUserDevice: true,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.node?.id) {
+        setSelfNodeId(data.node.id);
+        setSelectedNodeId(data.node.id);
+        showToast(
+          'Koneksi Perangkat Terdeteksi',
+          `Latensi aktual Anda ${rtt} ms. Perangkat kini dipantau secara real-time di daftar pengguna.`
+        );
+      }
+    } finally {
+      setProbingSelf(false);
+    }
+  };
+
+  const handleAddUser = async (payload: {
+    name: string;
+    phone: string;
+    address: string;
+    district: string;
+    city: string;
+    odpCode: string;
+    ipAddress: string;
+    plan: string;
+    thresholdMs: number;
+    lat?: number;
+    lng?: number;
+  }) => {
+    const res = await fetch('/api/nodes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Gagal menambah pengguna.');
+    }
+    if (data.node?.id) {
+      setSelectedNodeId(data.node.id);
+      showToast(
+        'Pengguna Ditambahkan',
+        `${data.node.name} (${data.node.address}) mulai dipantau oleh sistem.`
+      );
+    }
+  };
+
+  const handleTriggerFault = async (nodeId: string, faultMode: FaultMode) => {
+    await fetch(`/api/nodes/${nodeId}/fault`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ faultMode }),
+    });
+  };
+
+  const handleSimulateRandomFault = async () => {
+    const res = await fetch('/api/simulate-random-fault', { method: 'POST' });
+    if (!res.ok) {
+      const data = await res.json();
+      showToast('Simulasi Tidak Tersedia', data.error || 'Semua node sedang bermasalah.', 'alert');
+      return;
+    }
+    const data = await res.json();
+    if (data.node?.id) {
+      setSelectedNodeId(data.node.id);
+    }
+  };
+
+  const handleUpdateAutoConfig = async (patch: Partial<AutoReportConfig>) => {
+    await fetch('/api/auto-report-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+  };
+
+  const handleDispatchPending = async (
+    ticketId: string,
+    technician: string,
+    eta: string,
+    note: string
+  ) => {
+    await fetch(`/api/tickets/${ticketId}/pending`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ technician, eta, note }),
+    });
+    showToast(
+      'Status Struk Pending Diaktifkan',
+      `Tiket ${ticketId} sedang ditangani oleh ${technician} (Estimasi: ${eta}).`
+    );
+  };
+
+  const handleAddRepairNote = async (ticketId: string, message: string) => {
+    await fetch(`/api/tickets/${ticketId}/notes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
+    });
+  };
+
+  const handleResolveTicket = async (ticketId: string, resolutionNote: string) => {
+    await fetch(`/api/tickets/${ticketId}/resolve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resolutionNote }),
+    });
+    showToast(
+      'Struk & Perbaikan Selesai',
+      `Tiket ${ticketId} ditutup dan koneksi pelanggan kembali normal.`
+    );
+  };
+
+  const openTicketsCount = useMemo(
+    () =>
+      snapshot
+        ? snapshot.tickets.filter(
+            (t) => t.status === 'auto_reported' || t.status === 'pending_repair'
+          ).length
+        : 0,
+    [snapshot]
+  );
+
+  const pendingCount = useMemo(
+    () =>
+      snapshot
+        ? snapshot.tickets.filter((t) => t.status === 'pending_repair').length
+        : 0,
+    [snapshot]
+  );
+
+  const activeReceiptTicket = useMemo(
+    () =>
+      receiptTicketId && snapshot
+        ? snapshot.tickets.find((t) => t.id === receiptTicketId) ?? null
+        : null,
+    [receiptTicketId, snapshot]
+  );
+
+  return (
+    <div className="min-h-screen flex bg-[#060D1A] text-slate-100">
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        openTicketsCount={openTicketsCount}
+        pendingCount={pendingCount}
+        streamConnected={streamConnected}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <TopBar
+          activeTab={activeTab}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onOpenMenu={() => setMobileMenuOpen(true)}
+          onOpenAddUser={() => setAddUserOpen(true)}
+          onDetectMyConnection={handleDetectMyConnection}
+          probingSelf={probingSelf}
+          myPingMs={myPingMs}
+        />
+
+        {/* Proactive Alert Notification Banner */}
+        {toast && (
+          <div className="mx-4 sm:mx-6 mt-4 rounded-xl border border-[#1E2E4A] bg-[#0B1528] px-4 py-3 shadow-lg flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              {toast.tone === 'alert' ? (
+                <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+              ) : (
+                <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+              )}
+              <div className="text-xs">
+                <p className="font-semibold text-slate-100">{toast.title}</p>
+                <p className="mt-0.5 text-slate-300">{toast.detail}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="p-1 text-slate-400 hover:text-slate-100"
+              aria-label="Tutup notifikasi"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        <main className="flex-1 p-3 sm:p-6 pb-20 lg:pb-6 max-w-[1440px] w-full mx-auto">
+          {!snapshot ? (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div
+                    key={i}
+                    className="h-28 rounded-xl border border-[#1E2E4A] bg-[#0B1528] animate-pulse"
+                  />
+                ))}
+              </div>
+              <div className="h-80 rounded-xl border border-[#1E2E4A] bg-[#0B1528] animate-pulse" />
+            </div>
+          ) : (
+            <>
+              {activeTab === 'overview' && (
+                <OverviewTelemetry
+                  nodes={snapshot.nodes}
+                  tickets={snapshot.tickets}
+                  csLogs={snapshot.csLogs}
+                  stats={snapshot.stats}
+                  autoReportConfig={snapshot.autoReportConfig}
+                  aggregateHistory={snapshot.aggregateHistory}
+                  serverTime={snapshot.serverTime}
+                  nowMs={nowMs}
+                  selectedNodeId={selectedNodeId}
+                  onSelectNode={setSelectedNodeId}
+                  onTriggerFault={handleTriggerFault}
+                  onSimulateRandomFault={handleSimulateRandomFault}
+                  onUpdateAutoConfig={handleUpdateAutoConfig}
+                  onOpenDispatchModal={(ticket) => setDispatchTicket(ticket)}
+                  onOpenReceiptModal={(ticket) => setReceiptTicketId(ticket.id)}
+                  onOpenReportsTab={() => setActiveTab('reports')}
+                  searchQuery={searchQuery}
+                />
+              )}
+
+              {activeTab === 'locations' && (
+                <LocationMapView
+                  nodes={snapshot.nodes}
+                  tickets={snapshot.tickets}
+                  selectedNodeId={selectedNodeId}
+                  onSelectNode={setSelectedNodeId}
+                  onTriggerFault={handleTriggerFault}
+                  onOpenDispatchModal={(ticket) => setDispatchTicket(ticket)}
+                />
+              )}
+
+              {activeTab === 'users' && (
+                <UsersDirectoryView
+                  nodes={snapshot.nodes}
+                  searchQuery={searchQuery}
+                  onSelectNodeAndView={(id) => {
+                    setSelectedNodeId(id);
+                    setActiveTab('overview');
+                  }}
+                  onTriggerFault={handleTriggerFault}
+                  onOpenAddUser={() => setAddUserOpen(true)}
+                  onDetectMyConnection={handleDetectMyConnection}
+                  probingSelf={probingSelf}
+                  myPingMs={myPingMs}
+                />
+              )}
+
+              {activeTab === 'reports' && (
+                <PendingReportsView
+                  tickets={snapshot.tickets}
+                  nodes={snapshot.nodes}
+                  nowMs={nowMs}
+                  searchQuery={searchQuery}
+                  onOpenDispatchModal={(ticket) => setDispatchTicket(ticket)}
+                  onOpenReceiptModal={(ticket) => setReceiptTicketId(ticket.id)}
+                  onAddRepairNote={handleAddRepairNote}
+                  onResolveTicket={handleResolveTicket}
+                />
+              )}
+            </>
+          )}
+        </main>
+      </div>
+
+      <AddUserModal
+        open={addUserOpen}
+        onClose={() => setAddUserOpen(false)}
+        onSubmit={handleAddUser}
+      />
+
+      <DispatchRepairModal
+        ticket={dispatchTicket}
+        onClose={() => setDispatchTicket(null)}
+        onConfirm={handleDispatchPending}
+      />
+
+      <ReceiptModal
+        ticket={activeReceiptTicket}
+        nowMs={nowMs}
+        onClose={() => setReceiptTicketId(null)}
+      />
+
+      {/* Quick Bottom Navigation for Mobile / Cellular Screens */}
+      <nav
+        aria-label="Navigasi cepat seluler"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 border-t border-[#1E2E4A] bg-[#081020]/95 backdrop-blur print:hidden"
+      >
+        {(
+          [
+            { id: 'overview', label: 'Pantauan', icon: Activity },
+            { id: 'locations', label: 'Lokasi', icon: MapPin },
+            { id: 'users', label: 'Pengguna', icon: Users },
+            { id: 'reports', label: 'Pending', icon: Wrench, count: openTicketsCount },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className={`relative flex flex-col items-center justify-center py-2 px-1 text-[10px] font-medium transition-colors ${
+                isActive ? 'text-sky-300 bg-sky-500/10' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <div className="relative">
+                <Icon className="h-4 w-4" />
+                {'count' in item && typeof item.count === 'number' && item.count > 0 && (
+                  <span className="absolute -top-1.5 -right-2.5 font-mono text-[9px] font-bold text-red-400 tabular-nums">
+                    {item.count}
+                  </span>
+                )}
+              </div>
+              <span className="mt-0.5 truncate">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

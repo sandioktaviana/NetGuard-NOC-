@@ -1,0 +1,6 @@
+{
+  "name": "NetGuard NOC — Pemantauan Ping & Pelaporan Proaktif",
+  "description": "Sistem pemantauan ping internet real-time berbasis alamat dan lokasi pengguna dengan pelaporan masalah otomatis ke Customer Service serta pelacakan perbaikan pending.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

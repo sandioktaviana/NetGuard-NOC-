@@ -1920,17 +1920,37 @@ ${telemetryBrief}`;
         },
       });
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
-        contents: sanitizedMessages,
-        config: {
-          systemInstruction,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-        },
-      });
+      let response: Awaited<ReturnType<typeof ai.models.generateContent>> | null = null;
+      let lastErr: unknown = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          response = await ai.models.generateContent({
+            model: 'gemini-4-hydrogen',
+            contents: sanitizedMessages,
+            config: {
+              systemInstruction,
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            },
+          });
+          break;
+        } catch (err) {
+          lastErr = err;
+          const errMsg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+          const isTransient =
+            errMsg.includes('503') ||
+            errMsg.includes('unavailable') ||
+            errMsg.includes('high demand') ||
+            errMsg.includes('deadline');
+          if (!isTransient || attempt === 2) {
+            throw err;
+          }
+          await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+        }
+      }
 
-      const replyText = response.text?.trim();
+      const replyText = response?.text?.trim();
       if (!replyText) {
+        if (lastErr) throw lastErr;
         res.status(502).json({
           error: 'Asisten tidak mengembalikan jawaban. Silakan coba kirim ulang pertanyaan Anda.',
         });
@@ -1950,6 +1970,12 @@ ${telemetryBrief}`;
       if (lower.includes('429') || lower.includes('resource_exhausted')) {
         res.status(429).json({
           error: 'Batas kuota permintaan AI tercapai sementara. Silakan coba beberapa saat lagi.',
+        });
+        return;
+      }
+      if (lower.includes('503') || lower.includes('unavailable') || lower.includes('high demand')) {
+        res.status(503).json({
+          error: 'Server AI sedang padat sementara. Silakan tunggu beberapa detik lalu klik Coba Lagi.',
         });
         return;
       }

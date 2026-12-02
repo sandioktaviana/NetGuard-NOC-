@@ -136,8 +136,11 @@ export default function App() {
       }, 2000);
     };
 
+    let recoveryTimer: ReturnType<typeof setInterval> | null = null;
+
     const connectServerStream = () => {
       if (cancelled) return;
+      eventSource?.close();
       eventSource = new EventSource('/api/stream');
       eventSource.onopen = () => setStreamConnected(true);
       eventSource.onmessage = (evt) => {
@@ -153,38 +156,80 @@ export default function App() {
       };
     };
 
-    fetch('/api/state')
-      .then(async (res) => {
-        const contentType = res.headers.get('content-type') || '';
-        if (!res.ok || !contentType.includes('application/json')) {
-          throw new Error('Backend API tidak tersedia pada hosting statis');
-        }
-        return (await res.json()) as MonitoringSnapshot;
-      })
-      .then((data) => {
+    const connectToExpressBackend = async (): Promise<boolean> => {
+      const res = await fetch('/api/state', { cache: 'no-store' });
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = (await res.json()) as MonitoringSnapshot;
+      if (cancelled) return false;
+
+      if (standaloneTimer) {
+        clearInterval(standaloneTimer);
+        standaloneTimer = null;
+      }
+      standaloneEngineRef.current = null;
+      setStandaloneMode(false);
+      setStreamConnected(true);
+      applySnapshot(data);
+      connectServerStream();
+      fetch('/api/whatsapp/status')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((gw: WhatsAppGatewayInfo | null) => {
+          if (!cancelled && gw) setWaGatewayInfo(gw);
+        })
+        .catch(() => {});
+      return true;
+    };
+
+    const initConnection = async () => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
         if (cancelled) return;
-        applySnapshot(data);
-        connectServerStream();
-        fetch('/api/whatsapp/status')
-          .then((r) => (r.ok ? r.json() : null))
-          .then((gw: WhatsAppGatewayInfo | null) => {
-            if (!cancelled && gw) setWaGatewayInfo(gw);
-          })
-          .catch(() => {});
-      })
-      .catch(() => {
-        activateStandaloneMode();
-        setWaGatewayInfo({
-          provider: 'sandbox',
-          configured: false,
-          webhookPath: '/api/whatsapp/webhook',
-        });
+        try {
+          await connectToExpressBackend();
+          return;
+        } catch {
+          if (attempt < 2) {
+            await new Promise((r) => setTimeout(r, 900));
+          }
+        }
+      }
+
+      if (cancelled) return;
+      activateStandaloneMode();
+      setWaGatewayInfo({
+        provider: 'sandbox',
+        configured: false,
+        webhookPath: '/api/whatsapp/webhook',
       });
+
+      // Periodically check if backend comes back online after a restart
+      recoveryTimer = setInterval(async () => {
+        if (cancelled) return;
+        try {
+          const pingRes = await fetch('/api/ping', { cache: 'no-store' });
+          const ct = pingRes.headers.get('content-type') || '';
+          if (pingRes.ok && ct.includes('application/json')) {
+            if (recoveryTimer) {
+              clearInterval(recoveryTimer);
+              recoveryTimer = null;
+            }
+            await connectToExpressBackend().catch(() => {});
+          }
+        } catch {
+          // still offline
+        }
+      }, 6000);
+    };
+
+    void initConnection();
 
     return () => {
       cancelled = true;
       eventSource?.close();
       if (standaloneTimer) clearInterval(standaloneTimer);
+      if (recoveryTimer) clearInterval(recoveryTimer);
     };
   }, [applySnapshot]);
 

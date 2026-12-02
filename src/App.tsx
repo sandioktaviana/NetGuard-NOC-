@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AlertCircle, CheckCircle2, MapPin, Users, Wrench, X } from 'lucide-react';
+import {
+  Activity,
+  AlertCircle,
+  CheckCircle2,
+  MapPin,
+  MessageCircle,
+  Users,
+  Wrench,
+  X,
+} from 'lucide-react';
 import { LocationMapView } from './components/LocationMapView';
 import { LoginLanding } from './components/LoginLanding';
 import { AddUserModal, DispatchRepairModal } from './components/Modals';
@@ -11,7 +20,14 @@ import { Sidebar, type ActiveTab } from './components/Sidebar';
 import { SpaceBackdrop3D } from './components/three/SpaceBackdrop3D';
 import { TopBar } from './components/TopBar';
 import { UsersDirectoryView } from './components/UsersDirectoryView';
-import type { AutoReportConfig, FaultMode, IssueTicket, MonitoringSnapshot } from './types';
+import { WhatsAppChatView } from './components/WhatsAppChatView';
+import type {
+  AutoReportConfig,
+  FaultMode,
+  IssueTicket,
+  MonitoringSnapshot,
+  WhatsAppGatewayInfo,
+} from './types';
 import { StandaloneMonitoringEngine } from './utils/standaloneEngine';
 
 interface ToastBanner {
@@ -47,6 +63,7 @@ export default function App() {
   const [myPingMs, setMyPingMs] = useState<number | null>(null);
   const [selfNodeId, setSelfNodeId] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [waGatewayInfo, setWaGatewayInfo] = useState<WhatsAppGatewayInfo | null>(null);
 
   const [toast, setToast] = useState<ToastBanner | null>(null);
   const seenTicketIdsRef = useRef<Set<string>>(new Set());
@@ -148,9 +165,20 @@ export default function App() {
         if (cancelled) return;
         applySnapshot(data);
         connectServerStream();
+        fetch('/api/whatsapp/status')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((gw: WhatsAppGatewayInfo | null) => {
+            if (!cancelled && gw) setWaGatewayInfo(gw);
+          })
+          .catch(() => {});
       })
       .catch(() => {
         activateStandaloneMode();
+        setWaGatewayInfo({
+          provider: 'sandbox',
+          configured: false,
+          webhookPath: '/api/whatsapp/webhook',
+        });
       });
 
     return () => {
@@ -417,6 +445,62 @@ export default function App() {
     );
   };
 
+  const handleSendWhatsApp = useCallback(
+    async (payload: { userId: string; message: string }) => {
+      if (standaloneMode && standaloneEngineRef.current) {
+        standaloneEngineRef.current.sendWhatsAppMessage(payload.userId, payload.message);
+        applySnapshot(standaloneEngineRef.current.getSnapshot());
+        return;
+      }
+      const res = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal mengirim pesan WhatsApp.');
+      }
+    },
+    [standaloneMode, applySnapshot]
+  );
+
+  const handleMarkWhatsAppRead = useCallback(
+    async (userId: string) => {
+      if (standaloneMode && standaloneEngineRef.current) {
+        standaloneEngineRef.current.markWhatsAppRead(userId);
+        applySnapshot(standaloneEngineRef.current.getSnapshot());
+        return;
+      }
+      await fetch('/api/whatsapp/read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId }),
+      }).catch(() => {});
+    },
+    [standaloneMode, applySnapshot]
+  );
+
+  const handleSimulateInboundWhatsApp = useCallback(
+    async (userId: string, message?: string) => {
+      if (standaloneMode && standaloneEngineRef.current) {
+        standaloneEngineRef.current.simulateInboundWhatsApp(userId, message);
+        applySnapshot(standaloneEngineRef.current.getSnapshot());
+        return;
+      }
+      const res = await fetch('/api/whatsapp/simulate-inbound', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, message }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal mensimulasikan balasan WhatsApp.');
+      }
+    },
+    [standaloneMode, applySnapshot]
+  );
+
   const openTicketsCount = useMemo(
     () =>
       snapshot
@@ -431,6 +515,16 @@ export default function App() {
     () =>
       snapshot
         ? snapshot.tickets.filter((t) => t.status === 'pending_repair').length
+        : 0,
+    [snapshot]
+  );
+
+  const unreadWaCount = useMemo(
+    () =>
+      snapshot
+        ? snapshot.whatsappMessages.filter(
+            (m) => m.direction === 'inbound' && !m.readByOperator
+          ).length
         : 0,
     [snapshot]
   );
@@ -485,6 +579,7 @@ export default function App() {
           onSelectTab={setActiveTab}
           openTicketsCount={openTicketsCount}
           pendingCount={pendingCount}
+          unreadWaCount={unreadWaCount}
           streamConnected={streamConnected}
           mobileOpen={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
@@ -605,6 +700,25 @@ export default function App() {
                   onResolveTicket={handleResolveTicket}
                 />
               )}
+
+              {activeTab === 'whatsapp' && (
+                <WhatsAppChatView
+                  nodes={snapshot.nodes}
+                  tickets={snapshot.tickets}
+                  whatsappMessages={snapshot.whatsappMessages}
+                  gatewayInfo={waGatewayInfo}
+                  selectedNodeId={selectedNodeId}
+                  searchQuery={searchQuery}
+                  onSelectNode={setSelectedNodeId}
+                  onSendWhatsApp={handleSendWhatsApp}
+                  onMarkWhatsAppRead={handleMarkWhatsAppRead}
+                  onSimulateInboundWhatsApp={handleSimulateInboundWhatsApp}
+                  onOpenOverviewNode={(id) => {
+                    setSelectedNodeId(id);
+                    setActiveTab('overview');
+                  }}
+                />
+              )}
             </>
           )}
         </main>
@@ -632,7 +746,7 @@ export default function App() {
       {/* Quick Bottom Navigation for Mobile / Cellular Screens */}
       <nav
         aria-label="Navigasi cepat seluler"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-4 border-t border-[#2E2157] bg-[#080514]/95 print:hidden"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-5 border-t border-[#2E2157] bg-[#080514]/95 print:hidden"
       >
         {(
           [
@@ -640,6 +754,7 @@ export default function App() {
             { id: 'locations', label: 'Lokasi', icon: MapPin },
             { id: 'users', label: 'Pengguna', icon: Users },
             { id: 'reports', label: 'Pending', icon: Wrench, count: openTicketsCount },
+            { id: 'whatsapp', label: 'Chat WA', icon: MessageCircle, count: unreadWaCount },
           ] as const
         ).map((item) => {
           const Icon = item.icon;

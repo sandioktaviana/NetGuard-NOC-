@@ -19,6 +19,7 @@ const TAB_TITLES: Record<ActiveTab, string> = {
   locations: 'Peta & Lokasi Alamat Pengguna',
   users: 'Daftar Pengguna & Uji Koneksi',
   reports: 'Laporan Masalah Otomatis, Sistem Teknisi & Struk',
+  whatsapp: 'API Chat WhatsApp Pelanggan (2-Arah & Auto-Notif)',
 };
 
 export function TopBar({

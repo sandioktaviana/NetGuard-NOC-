@@ -12,6 +12,7 @@ import type {
   PingSample,
   SystemStats,
   UserNode,
+  WhatsAppMessage,
 } from '../types';
 
 const TICK_INTERVAL_MS = 2000;
@@ -157,6 +158,7 @@ export class StandaloneMonitoringEngine {
   private nodes: UserNode[];
   private tickets: IssueTicket[];
   private csLogs: CsNotificationLog[];
+  private whatsappMessages: WhatsAppMessage[];
   private autoReportConfig: AutoReportConfig;
   private aggregateHistory: AggregatePingPoint[];
   private ticketSeq = 815;
@@ -538,6 +540,55 @@ export class StandaloneMonitoringEngine {
         createdAt: sixMinAgo,
       },
     ];
+
+    this.whatsappMessages = [
+      {
+        id: 'WA-101',
+        userId: 'PEL-1002',
+        userName: 'Klinik Sehat Sentosa',
+        phone: '+62 811-9023-4410',
+        direction: 'outbound',
+        senderLabel: 'Sistem Proaktif NetGuard',
+        body: 'Halo Klinik Sehat Sentosa, sistem NetGuard mendeteksi koneksi internet Anda di Jl. Dago Pakar Barat No. 18 (ODP-BDG-108) terputus (LOS). Tiket STRUK-NG-2026-0812 telah dibuat otomatis.',
+        timestamp: twelveMinAgo,
+        deliveryStatus: 'sandbox',
+        provider: 'sandbox',
+        providerMessageId: 'WA-SBX-812A',
+        ticketId: 'TIKET-2026-0812',
+        isAutoAlert: true,
+        readByOperator: true,
+      },
+      {
+        id: 'WA-102',
+        userId: 'PEL-1002',
+        userName: 'Klinik Sehat Sentosa',
+        phone: '+62 811-9023-4410',
+        direction: 'inbound',
+        senderLabel: 'Klinik Sehat Sentosa',
+        body: 'Terima kasih infonya, benar lampu router berkedip merah LOS. Kira-kira teknisi sampai jam berapa ya?',
+        timestamp: new Date(Date.now() - 8 * 60 * 1000).toISOString(),
+        deliveryStatus: 'delivered',
+        provider: 'sandbox',
+        ticketId: 'TIKET-2026-0812',
+        readByOperator: false,
+      },
+      {
+        id: 'WA-104',
+        userId: 'PEL-1004',
+        userName: 'Studio Arsitek Ruang',
+        phone: '+62 815-7890-3321',
+        direction: 'outbound',
+        senderLabel: 'Sistem Proaktif NetGuard',
+        body: 'Halo Studio Arsitek Ruang, sistem kami mendeteksi lonjakan latensi (184 ms) dan packet loss 24% di area Dukuh Pakis (ODP-SBY-204). Tim NOC telah mencatat struk STRUK-NG-2026-0813.',
+        timestamp: sixMinAgo,
+        deliveryStatus: 'sandbox',
+        provider: 'sandbox',
+        providerMessageId: 'WA-SBX-813A',
+        ticketId: 'TIKET-2026-0813',
+        isAutoAlert: true,
+        readByOperator: true,
+      },
+    ];
   }
 
   private createAutoTicket(
@@ -628,6 +679,25 @@ export class StandaloneMonitoringEngine {
       message: `Struk ${receiptNumber} terbit: ${diag.causeLabel} di ${node.odpCode}. Dilaporkan ke CS sebelum pelanggan komplain.`,
       createdAt: now,
     });
+
+    if (this.autoReportConfig.notifyCustomerWhatsapp) {
+      this.whatsappMessages.push({
+        id: `WA-${Date.now()}-${Math.floor(Math.random() * 100)}`,
+        userId: node.id,
+        userName: node.name,
+        phone: node.phone,
+        direction: 'outbound',
+        senderLabel: 'Sistem Proaktif NetGuard',
+        body: `Halo ${node.name}, sistem NetGuard mendeteksi gangguan (${diag.causeLabel}) di ${node.address} (${node.odpCode}). Tiket ${receiptNumber} telah otomatis dibuat.`,
+        timestamp: now,
+        deliveryStatus: 'sandbox',
+        provider: 'sandbox',
+        providerMessageId: `WA-SBX-${Date.now().toString().slice(-5)}`,
+        ticketId,
+        isAutoAlert: true,
+        readByOperator: true,
+      });
+    }
   }
 
   public tick(): MonitoringSnapshot {
@@ -776,6 +846,7 @@ export class StandaloneMonitoringEngine {
       nodes: this.nodes.map((n) => ({ ...n, pingHistory: [...n.pingHistory], diagnosisChecks: [...n.diagnosisChecks] })),
       tickets: this.tickets.map((t) => ({ ...t, notes: [...t.notes], diagnosisChecks: [...t.diagnosisChecks], technicianChecklist: [...t.technicianChecklist] })),
       csLogs: this.csLogs.slice(0, 25),
+      whatsappMessages: [...this.whatsappMessages],
       stats,
       autoReportConfig: { ...this.autoReportConfig },
       aggregateHistory: [...this.aggregateHistory],
@@ -953,5 +1024,51 @@ export class StandaloneMonitoringEngine {
       node.currentPingMs = node.baselineMs;
       node.packetLossPct = 0;
     }
+  }
+
+  public sendWhatsAppMessage(userId: string, body: string) {
+    const node = this.nodes.find((n) => n.id === userId);
+    if (!node) return;
+    const now = new Date().toISOString();
+    this.whatsappMessages.push({
+      id: `WA-${Date.now()}-${Math.floor(Math.random() * 100)}`,
+      userId: node.id,
+      userName: node.name,
+      phone: node.phone,
+      direction: 'outbound',
+      senderLabel: 'CS NetGuard NOC',
+      body,
+      timestamp: now,
+      deliveryStatus: 'sandbox',
+      provider: 'sandbox',
+      providerMessageId: `WA-SBX-${Date.now().toString().slice(-5)}`,
+      readByOperator: true,
+    });
+  }
+
+  public markWhatsAppRead(userId: string) {
+    for (const msg of this.whatsappMessages) {
+      if (msg.userId === userId) {
+        msg.readByOperator = true;
+      }
+    }
+  }
+
+  public simulateInboundWhatsApp(userId: string, message?: string) {
+    const node = this.nodes.find((n) => n.id === userId);
+    if (!node) return;
+    this.whatsappMessages.push({
+      id: `WA-IN-${Date.now()}-${Math.floor(Math.random() * 100)}`,
+      userId: node.id,
+      userName: node.name,
+      phone: node.phone,
+      direction: 'inbound',
+      senderLabel: node.name,
+      body: message?.trim() || `Halo CS, bagaimana status jaringan kami di ${node.odpCode}?`,
+      timestamp: new Date().toISOString(),
+      deliveryStatus: 'delivered',
+      provider: 'sandbox',
+      readByOperator: false,
+    });
   }
 }

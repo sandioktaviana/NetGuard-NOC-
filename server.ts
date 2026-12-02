@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -18,6 +19,10 @@ import type {
   PingSample,
   SystemStats,
   UserNode,
+  WhatsAppDeliveryStatus,
+  WhatsAppGatewayInfo,
+  WhatsAppMessage,
+  WhatsAppProvider,
 } from './src/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -662,6 +667,245 @@ const csLogs: CsNotificationLog[] = [
   },
 ];
 
+const whatsappMessages: WhatsAppMessage[] = [
+  {
+    id: 'WA-101',
+    userId: 'PEL-1002',
+    userName: 'Klinik Sehat Sentosa',
+    phone: '+62 811-9023-4410',
+    direction: 'outbound',
+    senderLabel: 'Sistem Proaktif NetGuard',
+    body: 'Halo Klinik Sehat Sentosa, sistem NetGuard mendeteksi koneksi internet Anda di Jl. Dago Pakar Barat No. 18 (ODP-BDG-108) terputus (LOS). Tiket STRUK-NG-2026-0812 telah dibuat otomatis tanpa Anda perlu melapor.',
+    timestamp: twelveMinAgo,
+    deliveryStatus: 'sandbox',
+    provider: 'sandbox',
+    providerMessageId: 'WA-SBX-812A',
+    ticketId: 'TIKET-2026-0812',
+    isAutoAlert: true,
+    readByOperator: true,
+  },
+  {
+    id: 'WA-102',
+    userId: 'PEL-1002',
+    userName: 'Klinik Sehat Sentosa',
+    phone: '+62 811-9023-4410',
+    direction: 'inbound',
+    senderLabel: 'Klinik Sehat Sentosa',
+    body: 'Terima kasih infonya, benar di resepsionis lampu router berkedip merah LOS. Kira-kira teknisi sampai jam berapa ya?',
+    timestamp: new Date(Date.now() - 8 * 60 * 1000).toISOString(),
+    deliveryStatus: 'delivered',
+    provider: 'sandbox',
+    ticketId: 'TIKET-2026-0812',
+    readByOperator: false,
+  },
+  {
+    id: 'WA-103',
+    userId: 'PEL-1002',
+    userName: 'Klinik Sehat Sentosa',
+    phone: '+62 811-9023-4410',
+    direction: 'outbound',
+    senderLabel: 'CS Sari Wulandari',
+    body: 'Baik Bapak/Ibu, teknisi Rizky Pratama (Tim Lapangan Bandung) sudah dalam perjalanan menuju ODP-BDG-108 dan lokasi klinik. Estimasi selesai 35 menit lagi.',
+    timestamp: sixMinAgo,
+    deliveryStatus: 'sandbox',
+    provider: 'sandbox',
+    providerMessageId: 'WA-SBX-812B',
+    ticketId: 'TIKET-2026-0812',
+    readByOperator: true,
+  },
+  {
+    id: 'WA-104',
+    userId: 'PEL-1004',
+    userName: 'Studio Arsitek Ruang',
+    phone: '+62 815-7890-3321',
+    direction: 'outbound',
+    senderLabel: 'Sistem Proaktif NetGuard',
+    body: 'Halo Studio Arsitek Ruang, sistem kami mendeteksi lonjakan latensi (184 ms) dan packet loss 24% di area Dukuh Pakis (ODP-SBY-204) akibat hujan deras. Tim NOC telah mencatat struk STRUK-NG-2026-0813 dan sedang memantau jalur Anda.',
+    timestamp: sixMinAgo,
+    deliveryStatus: 'sandbox',
+    provider: 'sandbox',
+    providerMessageId: 'WA-SBX-813A',
+    ticketId: 'TIKET-2026-0813',
+    isAutoAlert: true,
+    readByOperator: true,
+  },
+  {
+    id: 'WA-105',
+    userId: 'PEL-1006',
+    userName: 'Apotek Nusantara 24J',
+    phone: '+62 812-3310-6542',
+    direction: 'outbound',
+    senderLabel: 'CS & Tim Lapangan',
+    body: 'Halo Apotek Nusantara 24J, perbaikan patchcord pada ODP-JKP-011 (Struk STRUK-NG-2026-0811) telah selesai. Koneksi Anda kembali normal di 12 ms (0% packet loss).',
+    timestamp: new Date(Date.now() - 18 * 60 * 1000).toISOString(),
+    deliveryStatus: 'sandbox',
+    provider: 'sandbox',
+    providerMessageId: 'WA-SBX-811A',
+    ticketId: 'TIKET-2026-0811',
+    isAutoAlert: true,
+    readByOperator: true,
+  },
+];
+
+function normalizeWaPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('8')) return `62${digits}`;
+  return digits;
+}
+
+function getWhatsAppGatewayInfo(): WhatsAppGatewayInfo {
+  if (process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
+    return {
+      provider: 'meta_cloud',
+      configured: true,
+      webhookPath: '/api/whatsapp/webhook',
+    };
+  }
+  if (process.env.FONNTE_API_TOKEN) {
+    return {
+      provider: 'fonnte',
+      configured: true,
+      webhookPath: '/api/whatsapp/webhook',
+    };
+  }
+  return {
+    provider: 'sandbox',
+    configured: false,
+    webhookPath: '/api/whatsapp/webhook',
+  };
+}
+
+async function dispatchWhatsAppOutbound(params: {
+  userId: string;
+  userName: string;
+  phone: string;
+  body: string;
+  senderLabel?: string;
+  ticketId?: string;
+  isAutoAlert?: boolean;
+}): Promise<WhatsAppMessage> {
+  const gateway = getWhatsAppGatewayInfo();
+  const normalizedPhone = normalizeWaPhone(params.phone);
+  const now = new Date().toISOString();
+  let deliveryStatus: WhatsAppDeliveryStatus = 'sandbox';
+  let provider: WhatsAppProvider = gateway.provider;
+  let providerMessageId: string | undefined;
+  let errorDetail: string | undefined;
+
+  if (!normalizedPhone || normalizedPhone.length < 9) {
+    deliveryStatus = 'failed';
+    errorDetail = 'Nomor WhatsApp pelanggan tidak valid.';
+  } else if (gateway.provider === 'meta_cloud') {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const url = `https://graph.facebook.com/v21.0/${encodeURIComponent(
+        process.env.WHATSAPP_PHONE_NUMBER_ID || ''
+      )}/messages`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${process.env.WHATSAPP_API_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: normalizedPhone,
+          type: 'text',
+          text: {
+            preview_url: false,
+            body: params.body,
+          },
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      const data = (await response.json().catch(() => ({}))) as {
+        messages?: Array<{ id?: string }>;
+        error?: { message?: string };
+      };
+      if (!response.ok) {
+        deliveryStatus = 'failed';
+        errorDetail = data.error?.message || `Meta Cloud API HTTP ${response.status}`;
+      } else {
+        deliveryStatus = 'sent';
+        providerMessageId = data.messages?.[0]?.id;
+      }
+    } catch (err) {
+      clearTimeout(timer);
+      deliveryStatus = 'failed';
+      errorDetail = err instanceof Error ? err.message : 'Gagal menghubungi Meta WhatsApp API';
+    }
+  } else if (gateway.provider === 'fonnte') {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch('https://api.fonnte.com/send', {
+        method: 'POST',
+        headers: {
+          Authorization: process.env.FONNTE_API_TOKEN || '',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          target: normalizedPhone,
+          message: params.body,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      const data = (await response.json().catch(() => ({}))) as {
+        status?: boolean;
+        id?: string | string[];
+        reason?: string;
+      };
+      if (!response.ok || data.status === false) {
+        deliveryStatus = 'failed';
+        errorDetail = data.reason || `Fonnte API HTTP ${response.status}`;
+      } else {
+        deliveryStatus = 'sent';
+        providerMessageId = Array.isArray(data.id) ? data.id[0] : data.id;
+      }
+    } catch (err) {
+      clearTimeout(timer);
+      deliveryStatus = 'failed';
+      errorDetail = err instanceof Error ? err.message : 'Gagal menghubungi Fonnte Gateway API';
+    }
+  } else {
+    deliveryStatus = 'sandbox';
+    provider = 'sandbox';
+    providerMessageId = `WA-SBX-${Date.now().toString().slice(-6)}`;
+  }
+
+  const record: WhatsAppMessage = {
+    id: `WA-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 90 + 10)}`,
+    userId: params.userId,
+    userName: params.userName,
+    phone: params.phone,
+    direction: 'outbound',
+    senderLabel: params.senderLabel || 'CS NetGuard NOC',
+    body: params.body,
+    timestamp: now,
+    deliveryStatus,
+    provider,
+    providerMessageId,
+    errorDetail,
+    ticketId: params.ticketId,
+    isAutoAlert: params.isAutoAlert,
+    readByOperator: true,
+  };
+
+  whatsappMessages.push(record);
+  if (whatsappMessages.length > 200) {
+    whatsappMessages.splice(0, whatsappMessages.length - 200);
+  }
+
+  broadcastSnapshot();
+  return record;
+}
+
 const sseClients = new Set<express.Response>();
 
 function computeStats(): SystemStats {
@@ -703,6 +947,7 @@ function getSnapshot(): MonitoringSnapshot {
     nodes,
     tickets,
     csLogs: csLogs.slice(0, 30),
+    whatsappMessages: whatsappMessages.slice(-120),
     stats: computeStats(),
     autoReportConfig,
     aggregateHistory,
@@ -844,6 +1089,18 @@ function createAutoTicket(
     channel: 'WA_CUSTOMER_ALERT',
     message: `Notifikasi proaktif dikirim ke ${node.phone}: "Sistem kami mendeteksi gangguan jaringan di ${node.address}. Tim CS telah membuat tiket ${ticketId} tanpa Anda perlu melapor."`,
   });
+
+  if (autoReportConfig.notifyCustomerWhatsapp) {
+    void dispatchWhatsAppOutbound({
+      userId: node.id,
+      userName: node.name,
+      phone: node.phone,
+      senderLabel: 'Sistem Proaktif NetGuard',
+      ticketId,
+      isAutoAlert: true,
+      body: `Halo ${node.name}, sistem NetGuard mendeteksi gangguan (${diag.causeLabel}) di ${node.address} (${node.odpCode}). Tiket ${receiptNumber} telah otomatis dibuat untuk penanganan CS & teknisi sebelum Anda perlu melapor.`,
+    });
+  }
 }
 
 function runMonitoringTick() {
@@ -1020,7 +1277,13 @@ function isSafePublicUrl(rawUrl: string): URL | null {
 
 async function startServer() {
   const app = express();
-  app.use(express.json());
+  app.use(
+    express.json({
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    })
+  );
 
   app.get('/api/ping', (_req, res) => {
     res.json({ ok: true, serverTime: new Date().toISOString() });
@@ -1360,6 +1623,18 @@ async function startServer() {
       message: `Pending Perbaikan: ${techName} ditugaskan ke ${ticket.address} (Estimasi selesai: ${etaText}).`,
     });
 
+    if (autoReportConfig.notifyCustomerWhatsapp) {
+      void dispatchWhatsAppOutbound({
+        userId: ticket.userId,
+        userName: ticket.userName,
+        phone: ticket.userPhone,
+        senderLabel: 'CS / Dispatch NOC',
+        ticketId: ticket.id,
+        isAutoAlert: true,
+        body: `Halo ${ticket.userName}, teknisi ${techName} sedang menuju lokasi Anda (${ticket.address}, ${ticket.odpCode}) untuk menangani struk ${ticket.receiptNumber}. Estimasi selesai: ${etaText}.`,
+      });
+    }
+
     broadcastSnapshot();
     res.json({ ticket });
   });
@@ -1437,6 +1712,18 @@ async function startServer() {
       channel: 'RESOLVED_NOTICE',
       message: `Perbaikan selesai untuk ${ticket.userName}. Struk ${ticket.receiptNumber} selesai & notifikasi pemulihan dikirim.`,
     });
+
+    if (autoReportConfig.notifyCustomerWhatsapp) {
+      void dispatchWhatsAppOutbound({
+        userId: ticket.userId,
+        userName: ticket.userName,
+        phone: ticket.userPhone,
+        senderLabel: ticket.assignedTechnician || 'CS & Tim Lapangan',
+        ticketId: ticket.id,
+        isAutoAlert: true,
+        body: `Halo ${ticket.userName}, perbaikan jaringan untuk struk ${ticket.receiptNumber} (${ticket.odpCode}) telah selesai. Koneksi Anda kembali normal (${node ? node.baselineMs : 15} ms). Terima kasih atas kesabaran Anda.`,
+      });
+    }
 
     broadcastSnapshot();
     res.json({ ticket });
@@ -1668,6 +1955,282 @@ ${telemetryBrief}`;
       }
       res.status(500).json({ error: `Gagal memproses permintaan asisten: ${message}` });
     }
+  });
+
+  // WhatsApp Customer Chat API Routes
+  app.get('/api/whatsapp/status', (_req, res) => {
+    res.json(getWhatsAppGatewayInfo());
+  });
+
+  app.get('/api/whatsapp/messages', (req, res) => {
+    const userId = typeof req.query.userId === 'string' ? req.query.userId.trim() : '';
+    const filtered = userId
+      ? whatsappMessages.filter((m) => m.userId === userId)
+      : whatsappMessages;
+    res.json({
+      gateway: getWhatsAppGatewayInfo(),
+      messages: filtered,
+    });
+  });
+
+  app.post('/api/whatsapp/send', async (req, res) => {
+    const body = req.body as {
+      userId?: string;
+      phone?: string;
+      userName?: string;
+      message?: string;
+      senderLabel?: string;
+      ticketId?: string;
+    };
+
+    const text = typeof body.message === 'string' ? body.message.trim() : '';
+    if (!text) {
+      res.status(400).json({ error: 'Isi pesan WhatsApp tidak boleh kosong.' });
+      return;
+    }
+    if (text.length > 1500) {
+      res.status(400).json({ error: 'Pesan WhatsApp maksimal 1500 karakter.' });
+      return;
+    }
+
+    const targetNode = body.userId ? nodes.find((n) => n.id === body.userId) : undefined;
+    const phone = targetNode?.phone || (typeof body.phone === 'string' ? body.phone.trim() : '');
+    const userName =
+      targetNode?.name || (typeof body.userName === 'string' ? body.userName.trim() : 'Pelanggan');
+    const userId = targetNode?.id || (typeof body.userId === 'string' && body.userId.trim() ? body.userId.trim() : 'EXTERNAL');
+
+    if (!phone) {
+      res.status(400).json({ error: 'Pelanggan atau nomor WhatsApp tujuan wajib dipilih.' });
+      return;
+    }
+
+    const openTicket = tickets.find(
+      (t) => t.userId === userId && (t.status === 'auto_reported' || t.status === 'pending_repair')
+    );
+
+    const record = await dispatchWhatsAppOutbound({
+      userId,
+      userName,
+      phone,
+      body: text,
+      senderLabel: typeof body.senderLabel === 'string' && body.senderLabel.trim() ? body.senderLabel.trim() : 'CS NetGuard NOC',
+      ticketId: body.ticketId || openTicket?.id,
+    });
+
+    addCsLog({
+      ticketId: record.ticketId || 'WA-CHAT',
+      userId: record.userId,
+      userName: record.userName,
+      address: targetNode ? `${targetNode.address}, ${targetNode.city}` : phone,
+      channel: 'WA_CUSTOMER_ALERT',
+      message: `CS mengirim chat WA ke ${record.userName} (${record.phone}): "${text.slice(0, 120)}${text.length > 120 ? '...' : ''}"`,
+    });
+    broadcastSnapshot();
+
+    if (record.deliveryStatus === 'failed') {
+      res.status(502).json({
+        error: record.errorDetail || 'Pengiriman pesan via WhatsApp API gagal.',
+        messageRecord: record,
+      });
+      return;
+    }
+
+    res.status(201).json({ messageRecord: record });
+  });
+
+  app.post('/api/whatsapp/read', (req, res) => {
+    const { userId } = req.body as { userId?: string };
+    if (!userId || typeof userId !== 'string') {
+      res.status(400).json({ error: 'userId wajib diisi.' });
+      return;
+    }
+    let changed = false;
+    for (const msg of whatsappMessages) {
+      if (msg.userId === userId && !msg.readByOperator) {
+        msg.readByOperator = true;
+        changed = true;
+      }
+    }
+    if (changed) {
+      broadcastSnapshot();
+    }
+    res.json({ ok: true });
+  });
+
+  app.post('/api/whatsapp/simulate-inbound', (req, res) => {
+    const body = req.body as { userId?: string; message?: string };
+    const node = nodes.find((n) => n.id === body.userId);
+    if (!node) {
+      res.status(404).json({ error: 'Pelanggan tidak ditemukan.' });
+      return;
+    }
+
+    const text =
+      typeof body.message === 'string' && body.message.trim()
+        ? body.message.trim().slice(0, 1000)
+        : `Halo CS, kondisi koneksi kami (${node.odpCode}) bagaimana perkembangannya ya?`;
+
+    const openTicket = tickets.find(
+      (t) => t.userId === node.id && (t.status === 'auto_reported' || t.status === 'pending_repair')
+    );
+
+    const inbound: WhatsAppMessage = {
+      id: `WA-IN-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 90 + 10)}`,
+      userId: node.id,
+      userName: node.name,
+      phone: node.phone,
+      direction: 'inbound',
+      senderLabel: node.name,
+      body: text,
+      timestamp: new Date().toISOString(),
+      deliveryStatus: 'delivered',
+      provider: getWhatsAppGatewayInfo().provider,
+      ticketId: openTicket?.id,
+      readByOperator: false,
+    };
+
+    whatsappMessages.push(inbound);
+    if (whatsappMessages.length > 200) {
+      whatsappMessages.splice(0, whatsappMessages.length - 200);
+    }
+
+    addCsLog({
+      ticketId: openTicket?.id || 'WA-INBOUND',
+      userId: node.id,
+      userName: node.name,
+      address: `${node.address}, ${node.city}`,
+      channel: 'WA_CUSTOMER_ALERT',
+      message: `Balasan WA masuk dari ${node.name}: "${text.slice(0, 120)}${text.length > 120 ? '...' : ''}"`,
+    });
+
+    broadcastSnapshot();
+    res.status(201).json({ messageRecord: inbound });
+  });
+
+  // Meta WhatsApp Cloud API Webhook Verification
+  app.get('/api/whatsapp/webhook', (req, res) => {
+    const mode = req.query['hub.mode'];
+    const token = req.query['hub.verify_token'];
+    const challenge = req.query['hub.challenge'];
+    const expectedToken = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN;
+
+    if (mode !== 'subscribe' || typeof token !== 'string' || typeof challenge !== 'string') {
+      res.sendStatus(400);
+      return;
+    }
+    if (!expectedToken) {
+      res.status(503).send('WHATSAPP_WEBHOOK_VERIFY_TOKEN not configured');
+      return;
+    }
+
+    const tokenBuf = Buffer.from(token);
+    const expectedBuf = Buffer.from(expectedToken);
+    if (tokenBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(tokenBuf, expectedBuf)) {
+      res.sendStatus(403);
+      return;
+    }
+
+    res.status(200).send(challenge);
+  });
+
+  // Incoming WhatsApp Webhook (supports Meta Cloud API & Fonnte/Generic payloads)
+  app.post('/api/whatsapp/webhook', (req, res) => {
+    const appSecret = process.env.WHATSAPP_APP_SECRET;
+    if (appSecret) {
+      const signature = req.headers['x-hub-signature-256'];
+      const rawBody = (req as express.Request & { rawBody?: Buffer }).rawBody;
+      if (typeof signature !== 'string' || !rawBody) {
+        res.sendStatus(401);
+        return;
+      }
+      const expectedSig = `sha256=${crypto
+        .createHmac('sha256', appSecret)
+        .update(rawBody)
+        .digest('hex')}`;
+      const sigBuf = Buffer.from(signature);
+      const expBuf = Buffer.from(expectedSig);
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+        res.sendStatus(403);
+        return;
+      }
+    }
+
+    const payload = req.body as {
+      entry?: Array<{
+        changes?: Array<{
+          value?: {
+            messages?: Array<{
+              id?: string;
+              from?: string;
+              text?: { body?: string };
+            }>;
+          };
+        }>;
+      }>;
+      sender?: string;
+      message?: string;
+    };
+
+    const incomingItems: Array<{ from: string; text: string; providerId?: string }> = [];
+
+    const metaMessages = payload.entry?.[0]?.changes?.[0]?.value?.messages;
+    if (Array.isArray(metaMessages)) {
+      for (const m of metaMessages) {
+        if (m.from && m.text?.body) {
+          incomingItems.push({ from: m.from, text: m.text.body, providerId: m.id });
+        }
+      }
+    } else if (typeof payload.sender === 'string' && typeof payload.message === 'string') {
+      incomingItems.push({ from: payload.sender, text: payload.message });
+    }
+
+    for (const item of incomingItems) {
+      const normFrom = normalizeWaPhone(item.from);
+      const matchedNode = nodes.find((n) => normalizeWaPhone(n.phone) === normFrom);
+      const userId = matchedNode?.id || `WA-${normFrom}`;
+      const userName = matchedNode?.name || `Pelanggan (+${normFrom})`;
+      const phone = matchedNode?.phone || `+${normFrom}`;
+      const openTicket = tickets.find(
+        (t) => t.userId === userId && (t.status === 'auto_reported' || t.status === 'pending_repair')
+      );
+
+      whatsappMessages.push({
+        id: `WA-WH-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 90 + 10)}`,
+        userId,
+        userName,
+        phone,
+        direction: 'inbound',
+        senderLabel: userName,
+        body: item.text.trim().slice(0, 1500),
+        timestamp: new Date().toISOString(),
+        deliveryStatus: 'delivered',
+        provider: getWhatsAppGatewayInfo().provider,
+        providerMessageId: item.providerId,
+        ticketId: openTicket?.id,
+        readByOperator: false,
+      });
+
+      if (matchedNode) {
+        addCsLog({
+          ticketId: openTicket?.id || 'WA-WEBHOOK',
+          userId: matchedNode.id,
+          userName: matchedNode.name,
+          address: `${matchedNode.address}, ${matchedNode.city}`,
+          channel: 'WA_CUSTOMER_ALERT',
+          message: `Pesan WhatsApp masuk dari ${matchedNode.name}: "${item.text.trim().slice(0, 120)}"`,
+        });
+      }
+    }
+
+    if (whatsappMessages.length > 200) {
+      whatsappMessages.splice(0, whatsappMessages.length - 200);
+    }
+
+    if (incomingItems.length > 0) {
+      broadcastSnapshot();
+    }
+
+    res.status(200).json({ ok: true, received: incomingItems.length });
   });
 
   if (process.env.NODE_ENV !== 'production') {

@@ -154,10 +154,41 @@ export interface SystemStats {
   proactiveCatchRatePct: number;
 }
 
+export type WhatsAppDirection = 'outbound' | 'inbound';
+
+export type WhatsAppDeliveryStatus = 'sent' | 'delivered' | 'sandbox' | 'failed';
+
+export type WhatsAppProvider = 'meta_cloud' | 'fonnte' | 'sandbox';
+
+export interface WhatsAppMessage {
+  id: string;
+  userId: string;
+  userName: string;
+  phone: string;
+  direction: WhatsAppDirection;
+  senderLabel: string;
+  body: string;
+  timestamp: string;
+  deliveryStatus: WhatsAppDeliveryStatus;
+  provider: WhatsAppProvider;
+  providerMessageId?: string;
+  errorDetail?: string;
+  ticketId?: string;
+  isAutoAlert?: boolean;
+  readByOperator: boolean;
+}
+
+export interface WhatsAppGatewayInfo {
+  provider: WhatsAppProvider;
+  configured: boolean;
+  webhookPath: string;
+}
+
 export interface MonitoringSnapshot {
   nodes: UserNode[];
   tickets: IssueTicket[];
   csLogs: CsNotificationLog[];
+  whatsappMessages: WhatsAppMessage[];
   stats: SystemStats;
   autoReportConfig: AutoReportConfig;
   aggregateHistory: AggregatePingPoint[];

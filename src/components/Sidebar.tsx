@@ -1,12 +1,13 @@
-import { Activity, MapPin, Orbit, Users, Wrench, X } from 'lucide-react';
+import { Activity, MapPin, MessageCircle, Orbit, Users, Wrench, X } from 'lucide-react';
 
-export type ActiveTab = 'overview' | 'locations' | 'users' | 'reports';
+export type ActiveTab = 'overview' | 'locations' | 'users' | 'reports' | 'whatsapp';
 
 interface SidebarProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
   openTicketsCount: number;
   pendingCount: number;
+  unreadWaCount: number;
   streamConnected: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -17,6 +18,7 @@ export function Sidebar({
   onSelectTab,
   openTicketsCount,
   pendingCount,
+  unreadWaCount,
   streamConnected,
   mobileOpen,
   onCloseMobile,
@@ -35,6 +37,12 @@ export function Sidebar({
       label: 'Laporan & Pending',
       icon: Wrench,
       count: openTicketsCount,
+    },
+    {
+      id: 'whatsapp',
+      label: 'Chat WA Pelanggan',
+      icon: MessageCircle,
+      count: unreadWaCount,
     },
   ];
 

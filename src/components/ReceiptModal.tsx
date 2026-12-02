@@ -86,9 +86,9 @@ export function ReceiptModal({ ticket, nowMs, onClose }: ReceiptModalProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="receipt-modal-title"
-        className="w-full max-w-lg rounded-xl border border-[#1E2E4A] bg-[#0B1528] text-slate-100 shadow-2xl overflow-hidden print:border-0 print:bg-white print:text-slate-900 print:shadow-none"
+        className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 text-slate-100 shadow-2xl overflow-hidden print:border-0 print:bg-white print:text-slate-900 print:shadow-none"
       >
-        <div className="flex items-center justify-between border-b border-[#1E2E4A] px-6 py-4 print:hidden">
+        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4 print:hidden">
           <div className="flex items-center gap-2">
             <Receipt className="h-4 w-4 text-sky-400" />
             <h2 id="receipt-modal-title" className="text-base font-semibold text-slate-100">
@@ -106,19 +106,19 @@ export function ReceiptModal({ ticket, nowMs, onClose }: ReceiptModalProps) {
         </div>
 
         <div className="p-6 space-y-4 text-xs max-h-[75vh] overflow-y-auto print:max-h-none">
-          <div className="border-b border-dashed border-[#1E2E4A] pb-4 text-center print:border-slate-300">
+          <div className="border-b border-dashed border-slate-800 pb-4 text-center print:border-slate-300">
             <div className="text-sm font-bold tracking-tight text-slate-100 print:text-slate-900">
               NETGUARD NOC — BUKTI STRUK PENANGANAN
             </div>
-            <div className="mt-1 font-mono text-xs font-semibold text-sky-300 tabular-nums print:text-slate-700">
+            <div className="mt-1 font-mono text-xs font-semibold text-sky-400 tabular-nums print:text-slate-700">
               {ticket.receiptNumber}
             </div>
-            <div className="mt-2 inline-block rounded-md border border-[#1E2E4A] bg-[#081020] px-3 py-1 font-semibold tabular-nums print:border-slate-300 print:bg-slate-50">
+            <div className="mt-2 inline-block rounded-md border border-slate-800 bg-slate-950 px-3 py-1 font-semibold tabular-nums print:border-slate-300 print:bg-slate-50">
               <span className={receiptMeta.textClass}>{receiptMeta.label}</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-y-2 gap-x-4 border-b border-dashed border-[#1E2E4A] pb-4 font-mono tabular-nums print:border-slate-300">
+          <div className="grid grid-cols-2 gap-y-2 gap-x-4 border-b border-dashed border-slate-800 pb-4 font-mono tabular-nums print:border-slate-300">
             <div className="text-slate-400 print:text-slate-500">Nomor Tiket</div>
             <div className="text-right font-semibold text-slate-100 print:text-slate-900">
               {ticket.id}
@@ -145,7 +145,7 @@ export function ReceiptModal({ ticket, nowMs, onClose }: ReceiptModalProps) {
             </div>
           </div>
 
-          <div className="space-y-1.5 border-b border-dashed border-[#1E2E4A] pb-4 print:border-slate-300">
+          <div className="space-y-1.5 border-b border-dashed border-slate-800 pb-4 print:border-slate-300">
             <div className="font-semibold text-slate-100 print:text-slate-900">
               Identitas & Alamat Pelanggan
             </div>
@@ -160,7 +160,7 @@ export function ReceiptModal({ ticket, nowMs, onClose }: ReceiptModalProps) {
             </div>
           </div>
 
-          <div className="space-y-1.5 border-b border-dashed border-[#1E2E4A] pb-4 print:border-slate-300">
+          <div className="space-y-1.5 border-b border-dashed border-slate-800 pb-4 print:border-slate-300">
             <div className="font-semibold text-slate-100 print:text-slate-900">
               Penyebab Gangguan & Teknisi
             </div>
@@ -204,11 +204,11 @@ export function ReceiptModal({ ticket, nowMs, onClose }: ReceiptModalProps) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-[#1E2E4A] bg-[#081020] px-6 py-4 print:hidden">
+        <div className="flex items-center justify-between gap-3 border-t border-slate-800 bg-slate-950 px-6 py-4 print:hidden">
           <button
             type="button"
             onClick={handleDownloadTxt}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0D182D] px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-[#142342]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-800/70 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Unduh Struk (.txt)</span>

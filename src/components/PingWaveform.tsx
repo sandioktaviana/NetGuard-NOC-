@@ -74,7 +74,7 @@ export function PingWaveform({ samples, thresholdMs, height = 180 }: PingWavefor
                 y1={y}
                 x2={width - padRight}
                 y2={y}
-                stroke="#1E2E4A"
+                stroke="#1E293B"
                 strokeWidth="1"
               />
               <text
@@ -147,7 +147,7 @@ export function PingWaveform({ samples, thresholdMs, height = 180 }: PingWavefor
               cy={y}
               r={isHovered ? 4.5 : overThreshold ? 3 : 2}
               fill={overThreshold ? '#F59E0B' : '#38BDF8'}
-              stroke="#0B1426"
+              stroke="#0F172A"
               strokeWidth={isHovered ? 1.5 : 0}
             />
           );
@@ -197,7 +197,7 @@ export function PingWaveform({ samples, thresholdMs, height = 180 }: PingWavefor
           <span>Waktu: {formatTimeShort(hoveredSample.timestamp)}</span>
           <span>
             Ping:{' '}
-            <strong className={hoveredSample.pingMs === null ? 'text-red-400' : 'text-sky-300'}>
+            <strong className={hoveredSample.pingMs === null ? 'text-red-400' : 'text-sky-400'}>
               {hoveredSample.pingMs === null ? 'Timeout (Putus)' : `${hoveredSample.pingMs} ms`}
             </strong>{' '}
             · Loss: {hoveredSample.lossPct}%
@@ -268,14 +268,14 @@ export function AggregateTimeSeriesChart({ points }: { points: AggregatePoint[] 
         const y = getY(tick);
         return (
           <g key={tick}>
-            <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#1E2E4A" strokeWidth="1" />
+            <line x1={padLeft} y1={y} x2={width - padRight} y2={y} stroke="#1E293B" strokeWidth="1" />
             <text x={padLeft - 6} y={y + 3} textAnchor="end" className="fill-slate-400 font-mono text-[10px]">
               {tick}ms
             </text>
           </g>
         );
       })}
-      {areaPoints && <polygon points={areaPoints} fill="#38BDF8" fillOpacity={0.14} />}
+      {areaPoints && <polygon points={areaPoints} fill="#0EA5E9" fillOpacity={0.14} />}
       {linePoints && (
         <polyline
           fill="none"
@@ -292,7 +292,7 @@ export function AggregateTimeSeriesChart({ points }: { points: AggregatePoint[] 
           cx={getX(idx)}
           cy={getY(p.avgPingMs)}
           r={p.issueCount > 0 ? 2.5 : 1.8}
-          fill={p.avgPingMs > 60 ? '#EF4444' : '#22C55E'}
+          fill={p.avgPingMs > 60 ? '#F59E0B' : '#38BDF8'}
         />
       ))}
       {points.length > 0 && (
@@ -332,7 +332,7 @@ export function NocDonutChart({
   let cumulative = 0;
 
   return (
-    <div className="rounded-lg border border-[#1E2E4A] bg-[#091224] p-3.5">
+    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
       <div className="text-[11px] font-medium text-slate-300 mb-2.5">{title}</div>
       <div className="flex items-center gap-3.5">
         <div className="relative h-20 w-20 shrink-0">
@@ -403,12 +403,12 @@ export function NocRegionalBarChart({
   const maxMs = Math.max(60, ...data.map((d) => d.avgMs));
 
   return (
-    <div className="rounded-lg border border-[#1E2E4A] bg-[#091224] p-3.5">
+    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
       <div className="flex items-center justify-between mb-3">
         <span className="text-[11px] font-medium text-slate-300">
           Rata-Rata Latensi per Wilayah
         </span>
-        <span className="font-mono text-[10px] text-slate-400">ms</span>
+        <span className="font-mono text-[10px] text-sky-400">ms</span>
       </div>
       <div className="space-y-2.5">
         {data.map((item) => {
@@ -418,7 +418,7 @@ export function NocRegionalBarChart({
               ? 'bg-red-500'
               : item.issues > 0
                 ? 'bg-amber-500'
-                : 'bg-sky-400';
+                : 'bg-sky-500';
           return (
             <div key={item.city} className="space-y-1 text-[11px]">
               <div className="flex items-center justify-between">

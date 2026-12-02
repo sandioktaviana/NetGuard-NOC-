@@ -120,7 +120,7 @@ export function PendingReportsView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1E2E4A] bg-[#0B1528] px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900 px-6 py-4">
         <div>
           <h2 className="text-base font-semibold text-slate-100">
             Sistem Teknisi, Hasil Diagnosis & Status Struk CS
@@ -130,7 +130,7 @@ export function PendingReportsView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#081020] p-1 border border-[#1E2E4A]">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-950 p-1 border border-slate-800">
           {(
             [
               { id: 'all', label: `Semua (${counts.all})` },
@@ -143,7 +143,7 @@ export function PendingReportsView({
               key={tab.id}
               type="button"
               onClick={() => setFilter(tab.id)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all whitespace-nowrap ${
                 filter === tab.id
                   ? 'bg-sky-500 text-slate-950 font-semibold'
                   : 'text-slate-300 hover:text-white'
@@ -156,8 +156,8 @@ export function PendingReportsView({
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <div className="xl:col-span-5 rounded-xl border border-[#1E2E4A] bg-[#0B1528] overflow-hidden">
-          <div className="border-b border-[#1E2E4A] bg-[#081020] px-5 py-3 text-xs font-semibold text-slate-300">
+        <div className="xl:col-span-5 rounded-xl border border-slate-800 bg-slate-900 overflow-hidden">
+          <div className="border-b border-slate-800 bg-slate-950 px-5 py-3 text-xs font-semibold text-slate-300">
             Daftar Tiket Teknisi & Struk ({filteredTickets.length})
           </div>
 
@@ -166,7 +166,7 @@ export function PendingReportsView({
               Tidak ada laporan pada kategori ini.
             </div>
           ) : (
-            <div className="divide-y divide-[#15223B] max-h-[780px] overflow-y-auto">
+            <div className="divide-y divide-slate-800/80 max-h-[780px] overflow-y-auto">
               {filteredTickets.map((ticket) => {
                 const isSelected = activeTicket?.id === ticket.id;
                 const receiptMeta = getReceiptStatusMeta(ticket.receiptStatus);
@@ -177,11 +177,11 @@ export function PendingReportsView({
                     type="button"
                     onClick={() => setSelectedTicketId(ticket.id)}
                     className={`w-full text-left px-5 py-4 transition-colors ${
-                      isSelected ? 'bg-sky-500/10' : 'hover:bg-[#101D36]'
+                      isSelected ? 'bg-sky-500/10' : 'hover:bg-slate-800/60'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-mono font-medium text-sky-300 tabular-nums">
+                      <span className="font-mono font-medium text-sky-400 tabular-nums">
                         {ticket.receiptNumber} · {ticket.odpCode}
                       </span>
                       <span className={`font-medium ${receiptMeta.textClass}`}>
@@ -215,14 +215,14 @@ export function PendingReportsView({
           )}
         </div>
 
-        <div className="xl:col-span-7 rounded-xl border border-[#1E2E4A] bg-[#0B1528] p-6">
+        <div className="xl:col-span-7 rounded-xl border border-slate-800 bg-slate-900 p-6">
           {activeTicket ? (
             <div className="space-y-5">
               {/* Header */}
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#1E2E4A] pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 font-mono tabular-nums">
-                    <span className="font-semibold text-sky-300">
+                    <span className="font-semibold text-sky-400">
                       {activeTicket.receiptNumber}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -256,7 +256,7 @@ export function PendingReportsView({
                   <button
                     type="button"
                     onClick={() => onOpenReceiptModal(activeTicket)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0D182D] px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-[#142342]"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-800/70 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
                   >
                     <Receipt className="h-3.5 w-3.5 text-sky-400" />
                     <span>Lihat & Cetak Struk</span>
@@ -266,8 +266,8 @@ export function PendingReportsView({
 
               {/* 2-Stage Technician Diagnosis & Ticket Breakdown */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-lg border border-[#1E2E4A] bg-[#091224] p-4 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-100 border-b border-[#1E2E4A] pb-2">
+                <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4 space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-100 border-b border-slate-800 pb-2">
                     <Cpu className="h-4 w-4 text-sky-400 shrink-0" />
                     <span>Sistem Melakukan Diagnosis</span>
                   </div>
@@ -294,8 +294,8 @@ export function PendingReportsView({
                   </ul>
                 </div>
 
-                <div className="rounded-lg border border-[#1E2E4A] bg-[#091224] p-4 space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-100 border-b border-[#1E2E4A] pb-2">
+                <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4 space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-100 border-b border-slate-800 pb-2">
                     <ClipboardList className="h-4 w-4 text-sky-400 shrink-0" />
                     <span>Tiket Teknisi & Langkah Perbaikan</span>
                   </div>
@@ -329,7 +329,7 @@ export function PendingReportsView({
                       </dd>
                     </div>
                   </dl>
-                  <div className="border-t border-[#1E2E4A] pt-2.5 text-xs">
+                  <div className="border-t border-slate-800 pt-2.5 text-xs">
                     <p className="text-slate-300 leading-relaxed">{activeTicket.causeDetail}</p>
                     {activeTicket.technicianChecklist.length > 0 && (
                       <ul className="mt-2 space-y-1 text-[11px] text-slate-300">
@@ -346,7 +346,7 @@ export function PendingReportsView({
               </div>
 
               {/* Proactive CS Summary */}
-              <div className="rounded-lg border border-[#1E2E4A] bg-[#091224] p-4 text-xs space-y-1.5">
+              <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-xs space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 font-semibold text-slate-100">
                     <BellRing className="h-4 w-4 text-sky-400 shrink-0" />
@@ -359,7 +359,7 @@ export function PendingReportsView({
                 <p className="text-slate-300 leading-relaxed">
                   {activeTicket.summary}. Sistem mengirim laporan ke{' '}
                   <span className="font-medium text-white">{activeTicket.csNotifiedChannel}</span> pada{' '}
-                  <span className="font-mono tabular-nums text-sky-300">
+                  <span className="font-mono tabular-nums text-sky-400">
                     {formatTimeShort(activeTicket.reportedToCsAt)}
                   </span>{' '}
                   ({activeTicket.proactiveLeadMinutes} menit lebih cepat sebelum pelanggan melapor ke CS).
@@ -367,7 +367,7 @@ export function PendingReportsView({
               </div>
 
               {linkedNode && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg border border-[#1E2E4A] bg-[#091224] p-4 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-xs">
                   <div>
                     <span className="text-slate-400">Ping Saat Ini</span>
                     <div className="mt-1 font-mono text-sm font-bold text-slate-100 tabular-nums">
@@ -445,12 +445,12 @@ export function PendingReportsView({
                       value={noteInput}
                       onChange={(e) => setNoteInput(e.target.value)}
                       placeholder="Tambah progres perbaikan teknisi (mis. mengeringkan kotak ODP / sambung kabel)..."
-                      className="flex-1 rounded-lg border border-[#1E2E4A] bg-[#081020] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                      className="flex-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={submitting || !noteInput.trim()}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0D182D] px-3 py-2 text-xs font-medium text-slate-200 hover:bg-[#142342] disabled:opacity-50 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-800/70 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700 disabled:opacity-50 whitespace-nowrap"
                     >
                       <MessageSquarePlus className="h-3.5 w-3.5" />
                       <span>Catat Progres</span>
@@ -463,7 +463,7 @@ export function PendingReportsView({
                       value={resolveInput}
                       onChange={(e) => setResolveInput(e.target.value)}
                       placeholder="Ringkasan penyelesaian perbaikan (opsional)..."
-                      className="flex-1 rounded-lg border border-[#1E2E4A] bg-[#081020] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+                      className="flex-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
                     />
                     <button
                       type="button"
@@ -495,7 +495,7 @@ export function PendingReportsView({
                 <h4 className="text-xs font-semibold text-slate-300 mb-3">
                   Riwayat Deteksi Otomatis & Progres Perbaikan
                 </h4>
-                <div className="divide-y divide-[#15223B] border-t border-[#1E2E4A]">
+                <div className="divide-y divide-slate-800/80 border-t border-slate-800">
                   {activeTicket.notes.map((note) => (
                     <div key={note.id} className="py-3 text-xs">
                       <div className="flex items-center justify-between gap-2">

@@ -30,7 +30,7 @@ export function TopBar({
   myPingMs,
 }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-[#1E2E4A] bg-[#081020]">
+    <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
       <div className="flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
@@ -42,7 +42,9 @@ export function TopBar({
             <Menu className="h-5 w-5" />
           </button>
           <div className="flex items-center gap-2 text-xs sm:text-sm min-w-0">
-            <span className="hidden sm:inline text-slate-400 whitespace-nowrap">NOC Wall</span>
+            <span className="hidden sm:inline text-slate-400 whitespace-nowrap font-medium">
+              NOC Wall
+            </span>
             <span className="hidden sm:inline text-slate-600" aria-hidden="true">
               /
             </span>
@@ -51,14 +53,14 @@ export function TopBar({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          <div className="relative hidden md:block w-64">
+          <div className="relative hidden md:block w-60">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Cari nama, alamat, ODP, IP..."
-              className="w-full rounded-lg border border-[#1E2E4A] bg-[#0D182D] py-1.5 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:bg-[#101F3A] focus:outline-none"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
             />
           </div>
 
@@ -66,7 +68,7 @@ export function TopBar({
             type="button"
             onClick={onDetectMyConnection}
             disabled={probingSelf}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E2E4A] bg-[#0D182D] px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-200 hover:bg-[#142342] hover:text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs font-medium text-slate-200 hover:border-sky-500/60 hover:text-white transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
           >
             <Radar className="h-3.5 w-3.5 text-sky-400 shrink-0" />
             <span className="hidden sm:inline">
@@ -94,7 +96,7 @@ export function TopBar({
       </div>
 
       {/* Compact Mobile Search Bar */}
-      <div className="md:hidden border-t border-[#15223B] px-3 py-2 bg-[#070E1C]">
+      <div className="md:hidden border-t border-slate-800 px-3 py-2 bg-slate-950">
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
@@ -102,7 +104,7 @@ export function TopBar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Cari nama, alamat, ODP, IP..."
-            className="w-full rounded-lg border border-[#1E2E4A] bg-[#0D182D] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+            className="w-full rounded-lg border border-slate-700 bg-slate-900 py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
           />
         </div>
       </div>

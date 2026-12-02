@@ -18,8 +18,8 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#060D1A] text-slate-100 flex items-center justify-center p-6">
-          <div className="max-w-md rounded-xl border border-[#1E2E4A] bg-[#0B1528] p-6 space-y-3 text-center">
+        <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+          <div className="max-w-md rounded-xl border border-slate-800 bg-slate-900 p-6 space-y-3 text-center">
             <h1 className="text-base font-semibold text-red-400">Gagal Memuat Dasbor NetGuard NOC</h1>
             <p className="text-xs text-slate-300">{this.state.message}</p>
             <button

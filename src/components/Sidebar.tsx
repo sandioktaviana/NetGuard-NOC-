@@ -39,11 +39,11 @@ export function Sidebar({
   ];
 
   const content = (
-    <div className="flex h-full flex-col justify-between bg-[#081020] border-r border-[#1E2E4A] w-64">
+    <div className="flex h-full flex-col justify-between bg-slate-950 border-r border-slate-800 w-64">
       <div>
-        <div className="flex h-16 items-center justify-between px-6 border-b border-[#1E2E4A]">
-          <span className="text-lg font-bold tracking-tight text-slate-100 whitespace-nowrap shrink-0">
-            NetGuard NOC
+        <div className="flex h-16 items-center justify-between px-6 border-b border-slate-800">
+          <span className="text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0">
+            NetGuard <span className="text-sky-400">NOC</span>
           </span>
           <button
             type="button"
@@ -69,8 +69,8 @@ export function Sidebar({
                 }}
                 className={`w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                    : 'text-slate-300 hover:bg-[#101C33] hover:text-white border border-transparent'
+                    ? 'bg-sky-500/10 text-sky-400 border border-sky-500/30'
+                    : 'text-slate-300 hover:bg-slate-900 hover:text-white border border-transparent'
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
@@ -80,7 +80,7 @@ export function Sidebar({
                 {typeof item.count === 'number' && item.count > 0 && (
                   <span
                     className={`font-mono text-xs tabular-nums ${
-                      active ? 'text-sky-200' : 'text-red-400 font-semibold'
+                      active ? 'text-sky-300' : 'text-red-400 font-semibold'
                     }`}
                   >
                     {item.count}
@@ -91,7 +91,7 @@ export function Sidebar({
           })}
         </nav>
 
-        <div className="mx-4 mt-4 border-t border-[#1E2E4A] pt-4">
+        <div className="mx-4 mt-4 border-t border-slate-800 pt-4">
           <p className="text-xs font-medium text-slate-400">Ringkasan Antrean</p>
           <div className="mt-2 space-y-1.5 text-xs text-slate-300 tabular-nums">
             <div className="flex items-center justify-between">
@@ -108,8 +108,7 @@ export function Sidebar({
         </div>
       </div>
 
-      {/* Real SSE Stream Telemetry Indicator */}
-      <div className="border-t border-[#1E2E4A] px-5 py-4">
+      <div className="border-t border-slate-800 px-5 py-4">
         <div className="flex items-center gap-2.5 text-xs">
           <span
             className={`h-2 w-2 rounded-full shrink-0 ${
@@ -134,7 +133,7 @@ export function Sidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/60"
+            className="fixed inset-0 bg-black/70"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

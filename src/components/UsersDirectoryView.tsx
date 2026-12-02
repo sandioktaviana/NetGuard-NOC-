@@ -103,7 +103,7 @@ export function UsersDirectoryView({
   return (
     <div className="space-y-6">
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 rounded-xl border border-[#1E2E4A] bg-[#0B1528] p-6 flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-slate-900 p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
               <Radar className="h-4 w-4 text-sky-400" />
@@ -113,14 +113,14 @@ export function UsersDirectoryView({
               Ukur ping nyata dari browser Anda ke server dan daftarkan perangkat beserta lokasi Anda ke daftar pantauan real-time.
             </p>
             <div className="mt-4 flex items-baseline gap-3">
-              <span className="text-2xl font-bold font-mono tabular-nums text-sky-300">
+              <span className="text-2xl font-bold font-mono tabular-nums text-sky-400">
                 {myPingMs !== null ? `${myPingMs} ms` : 'Belum diukur'}
               </span>
               <span className="text-xs text-slate-400">RTT aktual ke server NetGuard</span>
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-[#1E2E4A] flex items-center gap-3">
+          <div className="mt-4 pt-4 border-t border-slate-800 flex items-center gap-3">
             <button
               type="button"
               onClick={onDetectMyConnection}
@@ -132,7 +132,7 @@ export function UsersDirectoryView({
           </div>
         </div>
 
-        <div className="lg:col-span-7 rounded-xl border border-[#1E2E4A] bg-[#0B1528] p-6">
+        <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-slate-900 p-6">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
             <Globe className="h-4 w-4 text-sky-400" />
             <span>Uji Ping Host / Gateway Internet Nyata</span>
@@ -147,7 +147,7 @@ export function UsersDirectoryView({
               value={targetHost}
               onChange={(e) => setTargetHost(e.target.value)}
               placeholder="Contoh: 1.1.1.1 atau google.com"
-              className="flex-1 rounded-lg border border-[#1E2E4A] bg-[#081020] px-3 py-2 text-xs font-mono text-slate-100 focus:border-sky-400 focus:outline-none"
+              className="flex-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-100 focus:border-sky-500 focus:outline-none"
             />
             <button
               type="submit"
@@ -161,7 +161,7 @@ export function UsersDirectoryView({
           {probeError && <p className="mt-2 text-xs text-red-400">{probeError}</p>}
 
           {probeResults.length > 0 && (
-            <div className="mt-4 divide-y divide-[#1E2E4A] border-t border-[#1E2E4A]">
+            <div className="mt-4 divide-y divide-slate-800 border-t border-slate-800">
               {probeResults.map((r, i) => (
                 <div key={`${r.host}-${i}`} className="py-2 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2 font-mono text-slate-200">
@@ -188,8 +188,8 @@ export function UsersDirectoryView({
         </div>
       </section>
 
-      <section className="rounded-xl border border-[#1E2E4A] bg-[#0B1528] overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1E2E4A] px-6 py-4">
+      <section className="rounded-xl border border-slate-800 bg-slate-900 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 px-6 py-4">
           <div>
             <h2 className="text-base font-semibold text-slate-100">
               Direktori Pengguna & Alamat Terpasang
@@ -209,13 +209,13 @@ export function UsersDirectoryView({
           </button>
         </div>
 
-        <div className="divide-y divide-[#15223B]">
+        <div className="divide-y divide-slate-800/80">
           {filtered.map((node) => {
             const meta = getNodeStatusMeta(node.status);
             return (
               <div
                 key={node.id}
-                className="px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 hover:bg-[#101D36] transition-colors"
+                className="px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 hover:bg-slate-800/60 transition-colors"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -257,7 +257,7 @@ export function UsersDirectoryView({
                   <button
                     type="button"
                     onClick={() => onSelectNodeAndView(node.id)}
-                    className="rounded-lg border border-[#1E2E4A] bg-[#0D182D] px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-[#142342]"
+                    className="rounded-lg border border-slate-800 bg-slate-800/70 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
                   >
                     Grafik Live
                   </button>

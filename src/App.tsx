@@ -19,6 +19,7 @@ interface ToastBanner {
 }
 
 export default function App() {
+
   const [snapshot, setSnapshot] = useState<MonitoringSnapshot | null>(null);
   const [streamConnected, setStreamConnected] = useState(false);
   const [standaloneMode, setStandaloneMode] = useState(false);
@@ -432,7 +433,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#060D1A] text-slate-100">
+    <div className="min-h-screen flex bg-slate-950 text-slate-100">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -457,12 +458,12 @@ export default function App() {
 
         {/* Proactive Alert Notification Banner */}
         {toast && (
-          <div className="mx-4 sm:mx-6 mt-4 rounded-xl border border-[#1E2E4A] bg-[#0B1528] px-4 py-3 shadow-lg flex items-start justify-between gap-3">
+          <div className="mx-4 sm:mx-6 mt-4 rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 shadow-lg flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               {toast.tone === 'alert' ? (
                 <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
               ) : (
-                <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="h-5 w-5 text-sky-400 shrink-0 mt-0.5" />
               )}
               <div className="text-xs">
                 <p className="font-semibold text-slate-100">{toast.title}</p>
@@ -487,11 +488,11 @@ export default function App() {
                 {[1, 2, 3, 4].map((i) => (
                   <div
                     key={i}
-                    className="h-28 rounded-xl border border-[#1E2E4A] bg-[#0B1528] animate-pulse"
+                    className="h-28 rounded-xl border border-slate-800 bg-slate-900 animate-pulse"
                   />
                 ))}
               </div>
-              <div className="h-80 rounded-xl border border-[#1E2E4A] bg-[#0B1528] animate-pulse" />
+              <div className="h-80 rounded-xl border border-slate-800 bg-slate-900 animate-pulse" />
             </div>
           ) : (
             <>
@@ -582,7 +583,7 @@ export default function App() {
       {/* Quick Bottom Navigation for Mobile / Cellular Screens */}
       <nav
         aria-label="Navigasi cepat seluler"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-4 border-t border-[#1E2E4A] bg-[#081020]/95 backdrop-blur print:hidden"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-4 border-t border-slate-800 bg-slate-950/95 backdrop-blur print:hidden"
       >
         {(
           [
@@ -600,7 +601,7 @@ export default function App() {
               type="button"
               onClick={() => setActiveTab(item.id)}
               className={`relative flex flex-col items-center justify-center py-2 px-1 text-[10px] font-medium transition-colors ${
-                isActive ? 'text-sky-300 bg-sky-500/10' : 'text-slate-400 hover:text-slate-200'
+                isActive ? 'text-sky-400 bg-sky-500/10' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <div className="relative">

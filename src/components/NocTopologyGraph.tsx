@@ -17,30 +17,30 @@ export function NocTopologyGraph({
     switch (status) {
       case 'online':
         return {
-          fill: '#16A34A',
-          stroke: '#4ADE80',
-          line: '#22C55E',
+          fill: '#14532D',
+          stroke: '#22C55E',
+          line: '#16A34A',
           text: '#FFFFFF',
         };
       case 'degraded':
         return {
-          fill: '#B45309',
-          stroke: '#FBBF24',
-          line: '#F59E0B',
+          fill: '#78350F',
+          stroke: '#F59E0B',
+          line: '#D97706',
           text: '#FFFFFF',
         };
       case 'down':
         return {
-          fill: '#B91C1C',
-          stroke: '#F87171',
-          line: '#EF4444',
+          fill: '#7F1D1D',
+          stroke: '#EF4444',
+          line: '#DC2626',
           text: '#FFFFFF',
         };
       case 'pending_repair':
         return {
-          fill: '#1D4ED8',
-          stroke: '#60A5FA',
-          line: '#38BDF8',
+          fill: '#164E63',
+          stroke: '#38BDF8',
+          line: '#0EA5E9',
           text: '#FFFFFF',
         };
     }
@@ -70,7 +70,7 @@ export function NocTopologyGraph({
             <path
               d="M 24 0 L 0 0 0 24"
               fill="none"
-              stroke="#13223D"
+              stroke="#1E293B"
               strokeWidth="0.7"
             />
           </pattern>
@@ -165,7 +165,7 @@ export function NocTopologyGraph({
                 width="112"
                 height="28"
                 rx="4"
-                fill="#0F2544"
+                fill="#0F172A"
                 stroke={trunkColor}
                 strokeWidth="1.4"
               />
@@ -173,7 +173,7 @@ export function NocTopologyGraph({
                 x={oltX}
                 y={oltY - 1}
                 textAnchor="middle"
-                className="fill-sky-100 font-sans text-[9px] font-semibold"
+                className="fill-slate-100 font-sans text-[9px] font-semibold"
               >
                 OLT {city}
               </text>
@@ -181,7 +181,7 @@ export function NocTopologyGraph({
                 x={oltX}
                 y={oltY + 9}
                 textAnchor="middle"
-                className="fill-sky-300 font-mono text-[8px]"
+                className="fill-slate-400 font-mono text-[8px]"
               >
                 {cityNodes.length} titik aktif
               </text>
@@ -196,9 +196,9 @@ export function NocTopologyGraph({
           width="176"
           height="32"
           rx="5"
-          fill="#0B3B5E"
+          fill="#0C4A6E"
           stroke="#38BDF8"
-          strokeWidth="1.6"
+          strokeWidth="1.5"
         />
         <text
           x={coreX}

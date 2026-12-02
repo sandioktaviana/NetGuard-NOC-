@@ -1,7 +1,9 @@
+import 'dotenv/config';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import type {
   AggregatePingPoint,
   AutoReportConfig,
@@ -1528,6 +1530,144 @@ async function startServer() {
     createAutoTicket(target, issueType, severity, summary, diag.causeDetail);
     broadcastSnapshot();
     res.json({ ok: true, node: target });
+  });
+
+  app.post('/api/assistant/chat', async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum tersedia di server. Silakan atur API key di panel Settings > Secrets.',
+      });
+      return;
+    }
+
+    const body = req.body as {
+      messages?: Array<{ role?: string; content?: string }>;
+      context?: {
+        loggedIn?: boolean;
+        activeTab?: string;
+        selectedNodeId?: string;
+      };
+    };
+
+    if (!Array.isArray(body.messages) || body.messages.length === 0) {
+      res.status(400).json({ error: 'Pesan percakapan tidak boleh kosong.' });
+      return;
+    }
+
+    const sanitizedMessages = body.messages
+      .slice(-12)
+      .filter(
+        (m): m is { role: 'user' | 'assistant'; content: string } =>
+          (m.role === 'user' || m.role === 'assistant') &&
+          typeof m.content === 'string' &&
+          m.content.trim().length > 0
+      )
+      .map((m) => ({
+        role: m.role === 'assistant' ? ('model' as const) : ('user' as const),
+        parts: [{ text: m.content.trim().slice(0, 2000) }],
+      }));
+
+    if (
+      sanitizedMessages.length === 0 ||
+      sanitizedMessages[sanitizedMessages.length - 1].role !== 'user'
+    ) {
+      res.status(400).json({ error: 'Format pesan terakhir harus berasal dari pengguna.' });
+      return;
+    }
+
+    const liveStats = computeStats();
+    const activeIssues = nodes
+      .filter((n) => n.status !== 'online')
+      .map(
+        (n) =>
+          `- ${n.name} (${n.id}) | ${n.city}, ${n.district} | ODP: ${n.odpCode} | Status: ${n.status} | Ping: ${
+            n.currentPingMs === null ? 'TIMEOUT (Putus)' : `${n.currentPingMs} ms`
+          } | Loss: ${n.packetLossPct}% | Penyebab: ${n.causeLabel}`
+      );
+    const openTicketsSummary = tickets
+      .filter((t) => t.status !== 'resolved')
+      .map(
+        (t) =>
+          `- ${t.receiptNumber} (${t.id}) | Pelanggan: ${t.userName} | Status: ${t.status} | Prioritas: ${t.priority} | Teknisi: ${
+            t.assignedTechnician ?? 'Belum ditugaskan'
+          } | Ringkasan: ${t.summary}`
+      );
+    const selectedNode = body.context?.selectedNodeId
+      ? nodes.find((n) => n.id === body.context?.selectedNodeId)
+      : undefined;
+
+    const telemetryBrief = [
+      `Status Login Operator: ${body.context?.loggedIn ? `Sudah login (tab aktif: ${body.context?.activeTab ?? 'overview'})` : 'Masih di layar login portal 3D (kredensial demo bawaan: ID NOC-OP-01, Sandi nocguard2026)'}`,
+      `Ringkasan Jaringan Saat Ini: Total ${liveStats.totalUsers} pelanggan, Normal ${liveStats.onlineUsers}, Gangguan Latensi/Loss ${liveStats.degradedUsers}, Putus ${liveStats.downUsers}, Pending Perbaikan ${liveStats.pendingRepairUsers}, Rata-rata Ping ${liveStats.avgPingMs} ms, Deteksi Proaktif CS ${liveStats.proactiveCatchRatePct}%.`,
+      `Konfigurasi Auto-Lapor CS: ${autoReportConfig.enabled ? 'Aktif' : 'Nonaktif'} (Konfirmasi ${autoReportConfig.consecutiveChecksRequired}x cek berturut-turut, batas packet loss ${autoReportConfig.packetLossThresholdPct}%).`,
+      selectedNode
+        ? `Node Sedang Dipilih Operator: ${selectedNode.name} (${selectedNode.id}) di ${selectedNode.address}, ${selectedNode.city}, ODP ${selectedNode.odpCode}, Status ${selectedNode.status}, Ping ${selectedNode.currentPingMs ?? 'Timeout'} ms, Loss ${selectedNode.packetLossPct}%, Diagnosis: ${selectedNode.causeLabel}.`
+        : 'Tidak ada node spesifik yang sedang dipilih.',
+      activeIssues.length > 0
+        ? `Pelanggan Bermasalah Saat Ini:\n${activeIssues.join('\n')}`
+        : 'Semua pelanggan saat ini dalam kondisi normal.',
+      openTicketsSummary.length > 0
+        ? `Tiket & Struk Aktif:\n${openTicketsSummary.join('\n')}`
+        : 'Tidak ada tiket/struk aktif.',
+    ].join('\n\n');
+
+    const systemInstruction = `Kamu adalah Asisten AI NetGuard NOC, asisten operasional jaringan internet (ISP/Fiber Optic) berbahasa Indonesia yang ramah, ringkas, dan akurat.
+
+Tugas utamamu:
+1. Membantu operator NOC menganalisis gangguan pelanggan (kabel putus/LOS, mati lampu/Dying Gasp, redaman hujan di ODP, jalur padat/ping tinggi), menjelaskan data telemetri real-time di bawah, serta memberi langkah perbaikan praktis untuk CS dan teknisi lapangan.
+2. Menjelaskan cara memakai fitur NetGuard NOC: Portal Login 3D & roket, Topologi 3D Luar Angkasa vs 2D, Cek Koneksi Perangkat Operator, Simulasi Gangguan, Deteksi & Auto-Lapor Proaktif ke CS sebelum pelanggan komplain, Struk & Pending Perbaikan, serta Tambah Pelanggan.
+3. Jawab dengan bahasa Indonesia yang jelas, ringkas (maksimal 3-5 poin singkat atau 1-2 paragraf pendek agar nyaman dibaca di widget pojok kanan bawah), dan selalu mengacu pada data telemetri langsung di bawah jika ditanya kondisi jaringan saat ini.
+
+Data Telemetri Real-Time NetGuard NOC:
+${telemetryBrief}`;
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: sanitizedMessages,
+        config: {
+          systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        },
+      });
+
+      const replyText = response.text?.trim();
+      if (!replyText) {
+        res.status(502).json({
+          error: 'Asisten tidak mengembalikan jawaban. Silakan coba kirim ulang pertanyaan Anda.',
+        });
+        return;
+      }
+
+      res.json({ reply: replyText });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Terjadi kesalahan saat menghubungi layanan AI.';
+      const lower = message.toLowerCase();
+      if (lower.includes('403') || lower.includes('permission_denied') || lower.includes('api_key_invalid')) {
+        res.status(403).json({
+          error: 'API key Gemini tidak valid atau ditolak. Silakan periksa Settings > Secrets.',
+        });
+        return;
+      }
+      if (lower.includes('429') || lower.includes('resource_exhausted')) {
+        res.status(429).json({
+          error: 'Batas kuota permintaan AI tercapai sementara. Silakan coba beberapa saat lagi.',
+        });
+        return;
+      }
+      res.status(500).json({ error: `Gagal memproses permintaan asisten: ${message}` });
+    }
   });
 
   if (process.env.NODE_ENV !== 'production') {

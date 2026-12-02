@@ -74,7 +74,7 @@ export function PingWaveform({ samples, thresholdMs, height = 180 }: PingWavefor
                 y1={y}
                 x2={width - padRight}
                 y2={y}
-                stroke="#1E293B"
+                stroke="#241A47"
                 strokeWidth="1"
               />
               <text
@@ -111,7 +111,7 @@ export function PingWaveform({ samples, thresholdMs, height = 180 }: PingWavefor
           <polyline
             key={i}
             fill="none"
-            stroke="#38BDF8"
+            stroke="#22D3EE"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -146,8 +146,8 @@ export function PingWaveform({ samples, thresholdMs, height = 180 }: PingWavefor
               cx={x}
               cy={y}
               r={isHovered ? 4.5 : overThreshold ? 3 : 2}
-              fill={overThreshold ? '#F59E0B' : '#38BDF8'}
-              stroke="#0F172A"
+              fill={overThreshold ? '#F59E0B' : '#22D3EE'}
+              stroke="#0B0718"
               strokeWidth={isHovered ? 1.5 : 0}
             />
           );
@@ -193,11 +193,11 @@ export function PingWaveform({ samples, thresholdMs, height = 180 }: PingWavefor
       </svg>
 
       {hoveredSample && hoveredIdx !== null && (
-        <div className="mt-2 flex items-center justify-between border-t border-slate-800 pt-2 text-xs text-slate-300 font-mono tabular-nums">
+        <div className="mt-2 flex items-center justify-between border-t border-[#241A47] pt-2 text-xs text-slate-300 font-mono tabular-nums">
           <span>Waktu: {formatTimeShort(hoveredSample.timestamp)}</span>
           <span>
             Ping:{' '}
-            <strong className={hoveredSample.pingMs === null ? 'text-red-400' : 'text-sky-400'}>
+            <strong className={hoveredSample.pingMs === null ? 'text-rose-400' : 'text-cyan-400'}>
               {hoveredSample.pingMs === null ? 'Timeout (Putus)' : `${hoveredSample.pingMs} ms`}
             </strong>{' '}
             · Loss: {hoveredSample.lossPct}%
@@ -263,7 +263,12 @@ export function AggregateTimeSeriesChart({ points }: { points: AggregatePoint[] 
       : '';
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img" aria-label="Grafik rata-rata ping global berdasarkan waktu">
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="w-full h-auto rounded-lg border border-slate-800 bg-slate-900 p-1.5"
+      role="img"
+      aria-label="Grafik rata-rata ping global berdasarkan waktu"
+    >
       {[0, Math.round(yMax / 2), yMax].map((tick) => {
         const y = getY(tick);
         return (
@@ -275,7 +280,7 @@ export function AggregateTimeSeriesChart({ points }: { points: AggregatePoint[] 
           </g>
         );
       })}
-      {areaPoints && <polygon points={areaPoints} fill="#0EA5E9" fillOpacity={0.14} />}
+      {areaPoints && <polygon points={areaPoints} fill="#0EA5E9" fillOpacity={0.22} />}
       {linePoints && (
         <polyline
           fill="none"
@@ -332,7 +337,7 @@ export function NocDonutChart({
   let cumulative = 0;
 
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+    <div className="rounded-xl border border-[#2E2157] bg-[#090616]/90 p-3.5">
       <div className="text-[11px] font-medium text-slate-300 mb-2.5">{title}</div>
       <div className="flex items-center gap-3.5">
         <div className="relative h-20 w-20 shrink-0">
@@ -342,7 +347,7 @@ export function NocDonutChart({
               cy="42"
               r={radius}
               fill="transparent"
-              stroke="#1E293B"
+              stroke="#241A47"
               strokeWidth="10"
             />
             {segments.map((seg) => {
@@ -403,7 +408,7 @@ export function NocRegionalBarChart({
   const maxMs = Math.max(60, ...data.map((d) => d.avgMs));
 
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3.5">
+    <div className="rounded-lg border border-slate-800 bg-slate-900 p-3.5">
       <div className="flex items-center justify-between mb-3">
         <span className="text-[11px] font-medium text-slate-300">
           Rata-Rata Latensi per Wilayah

@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Box,
   CheckCircle2,
   ClipboardList,
   Clock,
   CloudRain,
   Gauge,
   MapPin,
+  Network,
   PowerOff,
   Radio,
   Receipt,
@@ -42,6 +44,7 @@ import {
   NocRegionalBarChart,
   PingWaveform,
 } from './PingWaveform';
+import { SpaceNetwork3D } from './three/SpaceNetwork3D';
 
 interface OverviewTelemetryProps {
   nodes: UserNode[];
@@ -202,6 +205,7 @@ export function OverviewTelemetry({
   searchQuery,
 }: OverviewTelemetryProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [topologyMode, setTopologyMode] = useState<'3d' | '2d'>('3d');
   const [busyNodeId, setBusyNodeId] = useState<string | null>(null);
   const [simulatingRandom, setSimulatingRandom] = useState(false);
 
@@ -301,7 +305,7 @@ export function OverviewTelemetry({
       case 'down':
         return <WifiOff className="h-3.5 w-3.5 text-red-400 shrink-0" />;
       case 'pending_repair':
-        return <Wrench className="h-3.5 w-3.5 text-sky-400 shrink-0" />;
+        return <Wrench className="h-3.5 w-3.5 text-cyan-400 shrink-0" />;
     }
   };
 
@@ -332,37 +336,37 @@ export function OverviewTelemetry({
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* 1. NOC Operational Time Strip + 4 Summary KPIs */}
-      <section className="rounded-xl border border-slate-800 bg-slate-900 p-3 sm:p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4">
+      <section className="rounded-xl border border-[#2E2157] bg-[#0B0718]/92 p-3 sm:p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4">
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-5">
           <div className="flex items-center justify-between sm:block">
             <div className="text-[11px] font-medium text-slate-400">
               Waktu Pemantauan Real-Time
             </div>
             <div className="sm:mt-0.5 flex items-baseline gap-2">
-              <span className="text-base sm:text-xl font-bold font-mono tabular-nums text-sky-400">
+              <span className="text-base sm:text-xl font-bold font-mono tabular-nums text-cyan-400">
                 {liveClockStr}
               </span>
               <span className="hidden sm:inline text-xs text-slate-400">{liveDateStr}</span>
             </div>
           </div>
 
-          <div className="hidden md:block h-8 w-px bg-slate-800" aria-hidden="true" />
+          <div className="hidden md:block h-8 w-px bg-[#2E2157]" aria-hidden="true" />
 
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3 sm:gap-6 text-[11px] sm:text-xs tabular-nums">
             <div>
               <span className="text-slate-400">Pengguna Aktif</span>
-              <div className="font-mono font-bold text-slate-100">
+              <div className="font-mono font-bold text-white">
                 {stats.onlineUsers}/{stats.totalUsers}{' '}
                 <span className="text-emerald-400 font-normal">Normal</span>
               </div>
             </div>
             <div>
               <span className="text-slate-400">Rata-Rata Ping</span>
-              <div className="font-mono font-bold text-sky-400">{stats.avgPingMs} ms</div>
+              <div className="font-mono font-bold text-cyan-400">{stats.avgPingMs} ms</div>
             </div>
             <div>
               <span className="text-slate-400">Auto-Lapor CS</span>
-              <div className="font-mono font-bold text-red-400">
+              <div className="font-mono font-bold text-rose-400">
                 {stats.autoReportedCount} tiket
               </div>
             </div>
@@ -383,52 +387,89 @@ export function OverviewTelemetry({
             type="button"
             disabled={simulatingRandom}
             onClick={handleRandomFault}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-medium text-amber-300 hover:bg-amber-500/25 transition-colors whitespace-nowrap disabled:opacity-60"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-fuchsia-500/45 bg-fuchsia-500/15 px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs font-medium text-fuchsia-200 hover:bg-fuchsia-500/25 transition-colors whitespace-nowrap disabled:opacity-60"
           >
-            <Zap className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+            <Zap className="h-3.5 w-3.5 text-fuchsia-300 shrink-0" />
             <span>{simulatingRandom ? 'Memicu Deteksi...' : 'Uji Auto-Lapor Gangguan Acak'}</span>
           </button>
         </div>
       </section>
 
-      {/* 2. NOC Multi-Screen Command Wall (Posisi Atas Seperti Fitur Awal, Ringkas di Seluler) */}
+      {/* 2. NOC 3D Outer-Space Network Command Wall */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-        {/* Main NOC Network Topology Screen */}
-        <div className="xl:col-span-8 rounded-xl border border-slate-800 bg-slate-900 p-3.5 sm:p-5 flex flex-col justify-between">
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-slate-800 pb-2.5 sm:pb-3 mb-3 sm:mb-4">
+        {/* Main NOC Network Topology Screen (3D Space Orbit / 2D Schematic) */}
+        <div className="xl:col-span-8 rounded-xl border border-[#2E2157] bg-[#0B0718]/92 p-3.5 sm:p-5 flex flex-col justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 border-b border-[#241A47] pb-2.5 sm:pb-3 mb-3 sm:mb-4">
             <div>
-              <h2 className="text-xs sm:text-sm font-semibold text-slate-100">
-                Peta Topologi Jaringan & Aktivitas Node Real-Time
+              <h2 className="text-xs sm:text-sm font-semibold text-white">
+                Peta Jaringan 3D Luar Angkasa &amp; Aktivitas Node Real-Time
               </h2>
               <p className="text-[11px] sm:text-xs text-slate-400">
-                Klik blok pengguna / ODP untuk memeriksa alamat, ping, atau tiket teknisinya
+                Klik bola node / ODP pada orbit 3D untuk memeriksa alamat, ping, atau tiket teknisinya
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-[10px] sm:text-[11px] text-slate-300">
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-sm bg-emerald-500" />
-                Normal
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-sm bg-amber-500" />
-                Ping Tinggi
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-sm bg-red-500" />
-                Putus
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-sm bg-sky-400" />
-                Pending
-              </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1 rounded-lg border border-[#32235C] bg-[#060312] p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setTopologyMode('3d')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    topologyMode === '3d'
+                      ? 'bg-gradient-to-r from-[#EC4899] via-[#D946EF] to-[#9333EA] text-white'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Box className="h-3 w-3" />
+                  <span>3D Luar Angkasa</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTopologyMode('2d')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors ${
+                    topologyMode === '2d'
+                      ? 'bg-cyan-500 text-[#05030A] font-semibold'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Network className="h-3 w-3" />
+                  <span>2D Topologi</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 text-[10px] sm:text-[11px] text-slate-300">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-sm bg-emerald-500" />
+                  Normal
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-sm bg-amber-500" />
+                  Ping Tinggi
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-sm bg-rose-500" />
+                  Putus
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-sm bg-cyan-400" />
+                  Pending
+                </span>
+              </div>
             </div>
           </div>
 
-          <NocTopologyGraph
-            nodes={nodes}
-            selectedNodeId={selectedNode?.id ?? ''}
-            onSelectNode={onSelectNode}
-          />
+          {topologyMode === '3d' ? (
+            <SpaceNetwork3D
+              nodes={nodes}
+              selectedNodeId={selectedNode?.id ?? ''}
+              onSelectNode={onSelectNode}
+            />
+          ) : (
+            <NocTopologyGraph
+              nodes={nodes}
+              selectedNodeId={selectedNode?.id ?? ''}
+              onSelectNode={onSelectNode}
+            />
+          )}
 
           <div className="mt-3 sm:mt-4 border-t border-slate-800 pt-3 sm:pt-4">
             <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5 sm:mb-2">
@@ -443,7 +484,7 @@ export function OverviewTelemetry({
           </div>
         </div>
 
-        {/* Right Analytics Column: Ringkas 2-kolom di seluler/tablet, 1-kolom di desktop XL */}
+        {/* Right Analytics Column */}
         <div className="xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-3 sm:gap-4 justify-between">
           <NocDonutChart
             title="Distribusi Kesehatan Jaringan"
@@ -453,7 +494,7 @@ export function OverviewTelemetry({
               { label: 'Normal', value: stats.onlineUsers, color: '#22C55E' },
               { label: 'Gangguan Latensi', value: stats.degradedUsers, color: '#F59E0B' },
               { label: 'Koneksi Terputus', value: stats.downUsers, color: '#EF4444' },
-              { label: 'Pending Perbaikan', value: stats.pendingRepairUsers, color: '#38BDF8' },
+              { label: 'Pending Perbaikan', value: stats.pendingRepairUsers, color: '#22D3EE' },
             ]}
           />
 
@@ -471,10 +512,10 @@ export function OverviewTelemetry({
           <NocRegionalBarChart data={regionalStats} />
 
           {/* Compact Auto-Report Rules Widget */}
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 sm:p-3.5 space-y-2 text-xs">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <div className="rounded-xl border border-[#2E2157] bg-[#090616]/90 p-3 sm:p-3.5 space-y-2 text-xs">
+            <div className="flex items-center justify-between border-b border-[#241A47] pb-2">
               <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
+                <SlidersHorizontal className="h-3.5 w-3.5 text-cyan-400" />
                 <span>Pelaporan Otomatis CS</span>
               </span>
               <button
@@ -496,7 +537,7 @@ export function OverviewTelemetry({
                 onChange={(e) =>
                   onUpdateAutoConfig({ consecutiveChecksRequired: Number(e.target.value) })
                 }
-                className="rounded border border-slate-800 bg-slate-800/70 px-2 py-1 font-mono text-[11px] text-slate-100"
+                className="rounded border border-[#32235C] bg-[#140E2A] px-2 py-1 font-mono text-[11px] text-slate-100"
               >
                 <option value={1}>1x cek (2 dtk)</option>
                 <option value={2}>2x cek (4 dtk)</option>
@@ -510,7 +551,7 @@ export function OverviewTelemetry({
                 onChange={(e) =>
                   onUpdateAutoConfig({ packetLossThresholdPct: Number(e.target.value) })
                 }
-                className="rounded border border-slate-800 bg-slate-800/70 px-2 py-1 font-mono text-[11px] text-slate-100"
+                className="rounded border border-[#32235C] bg-[#140E2A] px-2 py-1 font-mono text-[11px] text-slate-100"
               >
                 <option value={10}>10% loss</option>
                 <option value={15}>15% loss</option>
@@ -525,21 +566,21 @@ export function OverviewTelemetry({
                 onChange={(e) =>
                   onUpdateAutoConfig({ notifyCustomerWhatsapp: e.target.checked })
                 }
-                className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-sky-400"
+                className="h-3.5 w-3.5 rounded border-[#32235C] bg-[#060312] text-cyan-400"
               />
             </label>
           </div>
         </div>
       </section>
 
-      {/* 3. Tiket Teknisi Lengkap & Penjabaran Contoh Gangguan Nyata (Tanpa Kotak Pertanyaan) */}
-      <section className="rounded-xl border border-slate-800 bg-slate-900 p-3.5 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      {/* 3. Tiket Teknisi Lengkap & Penjabaran Contoh Gangguan Nyata */}
+      <section className="rounded-xl border border-[#2E2157] bg-[#0B0718]/92 p-3.5 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#241A47] pb-3">
           <div className="flex items-center gap-2">
-            <ClipboardList className="h-4 w-4 text-sky-400 shrink-0" />
+            <ClipboardList className="h-4 w-4 text-cyan-400 shrink-0" />
             <div>
-              <h2 className="text-xs sm:text-sm font-semibold text-slate-100">
-                Sistem Tiket Teknisi & Contoh Gangguan Nyata
+              <h2 className="text-xs sm:text-sm font-semibold text-white">
+                Sistem Tiket Teknisi &amp; Contoh Gangguan Nyata
               </h2>
               <p className="text-[11px] sm:text-xs text-slate-400">
                 Detail tiket otomatis, langkah perbaikan teknisi, serta uji satu klik gangguan nyata
@@ -552,7 +593,7 @@ export function OverviewTelemetry({
               aria-label="Pilih pelanggan untuk tiket teknisi"
               value={selectedNode.id}
               onChange={(e) => onSelectNode(e.target.value)}
-              className="w-full sm:w-auto rounded-full border border-slate-700 bg-slate-950 px-3.5 py-1.5 text-xs font-medium text-slate-100 focus:border-sky-500 focus:outline-none"
+              className="w-full sm:w-auto rounded-full border border-[#32235C] bg-[#060312] px-3.5 py-1.5 text-xs font-medium text-slate-100 focus:border-cyan-400 focus:outline-none"
             >
               {nodes.map((n) => (
                 <option key={n.id} value={n.id}>
@@ -566,14 +607,14 @@ export function OverviewTelemetry({
         {selectedNode && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             {/* Tiket Teknisi Lengkap */}
-            <div className="lg:col-span-6 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 sm:p-4 flex flex-col justify-between space-y-3">
+            <div className="lg:col-span-6 rounded-xl border border-[#2E2157] bg-[#090616]/90 p-3.5 sm:p-4 flex flex-col justify-between space-y-3">
               <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
-                  <span className="text-xs font-semibold text-slate-100">
+                <div className="flex items-center justify-between gap-2 border-b border-[#241A47] pb-2">
+                  <span className="text-xs font-semibold text-white">
                     Tiket Teknisi Otomatis
                   </span>
                   {selectedTicket ? (
-                    <span className="font-mono text-[11px] font-semibold text-sky-400 tabular-nums">
+                    <span className="font-mono text-[11px] font-semibold text-cyan-400 tabular-nums">
                       {selectedTicket.receiptNumber}
                     </span>
                   ) : (
@@ -625,7 +666,7 @@ export function OverviewTelemetry({
                   </div>
                 </dl>
 
-                <div className="rounded-lg border border-slate-800 bg-slate-800/70 p-3 text-xs space-y-1.5">
+                <div className="rounded-lg border border-[#2E2157] bg-[#140E2A]/80 p-3 text-xs space-y-1.5">
                   <div className="font-semibold text-slate-200">
                     Daftar Langkah Perbaikan Teknisi:
                   </div>
@@ -633,7 +674,7 @@ export function OverviewTelemetry({
                   <ul className="space-y-1 text-[11px] text-slate-300 pt-0.5">
                     {activeChecklist.map((step, idx) => (
                       <li key={step} className="flex items-start gap-1.5">
-                        <span className="font-mono text-sky-400 shrink-0">{idx + 1}.</span>
+                        <span className="font-mono text-cyan-400 shrink-0">{idx + 1}.</span>
                         <span>{step}</span>
                       </li>
                     ))}
@@ -641,7 +682,7 @@ export function OverviewTelemetry({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="pt-2 border-t border-[#241A47] flex flex-wrap items-center justify-between gap-2">
                 {selectedTicket ? (
                   <>
                     <span
@@ -653,16 +694,16 @@ export function OverviewTelemetry({
                       <button
                         type="button"
                         onClick={() => onOpenReceiptModal(selectedTicket)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#32235C] bg-[#140E2A] px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-400/50"
                       >
-                        <Receipt className="h-3.5 w-3.5 text-sky-400" />
+                        <Receipt className="h-3.5 w-3.5 text-cyan-400" />
                         <span>Struk</span>
                       </button>
                       {selectedTicket.status === 'auto_reported' ? (
                         <button
                           type="button"
                           onClick={() => onOpenDispatchModal(selectedTicket)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-sky-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+                          className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#EC4899] via-[#D946EF] to-[#9333EA] px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110"
                         >
                           <Wrench className="h-3.5 w-3.5" />
                           <span>Kirim Teknisi</span>
@@ -687,9 +728,9 @@ export function OverviewTelemetry({
                     <button
                       type="button"
                       onClick={onOpenReportsTab}
-                      className="text-xs font-medium text-sky-400 hover:text-sky-300"
+                      className="text-xs font-medium text-cyan-400 hover:text-cyan-300"
                     >
-                      Laporan & Pending →
+                      Laporan &amp; Pending →
                     </button>
                   </>
                 )}
@@ -737,7 +778,7 @@ export function OverviewTelemetry({
                       className={`text-left rounded-xl border p-2.5 sm:p-3.5 transition-all flex flex-col justify-between gap-1.5 ${
                         isActive
                           ? item.activeClass
-                          : 'border-slate-800 bg-slate-950/60 hover:bg-slate-800/80'
+                          : 'border-[#2E2157] bg-[#090616]/90 hover:bg-[#140E2A]'
                       }`}
                     >
                       <div>
@@ -750,14 +791,14 @@ export function OverviewTelemetry({
                             {item.priority}
                           </span>
                         </div>
-                        <p className="mt-1 text-[10px] sm:text-[11px] font-medium text-sky-400 leading-snug">
+                        <p className="mt-1 text-[10px] sm:text-[11px] font-medium text-cyan-400 leading-snug">
                           {item.shortDesc}
                         </p>
                         <p className="hidden sm:block mt-1 text-[11px] text-slate-400 leading-relaxed">
                           {item.impactDesc}
                         </p>
                       </div>
-                      <div className="pt-1.5 border-t border-slate-800 text-[10px] sm:text-[11px] font-medium text-slate-300">
+                      <div className="pt-1.5 border-t border-[#241A47] text-[10px] sm:text-[11px] font-medium text-slate-300">
                         {isActive ? 'Aktif' : 'Uji gangguan →'}
                       </div>
                     </button>
@@ -771,11 +812,11 @@ export function OverviewTelemetry({
 
       {/* 4. Selected User Waveform & Proactive CS / Struk Queue */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
-        <div className="xl:col-span-7 rounded-xl border border-slate-800 bg-slate-900 p-3.5 sm:p-5 flex flex-col justify-between">
+        <div className="xl:col-span-7 rounded-xl border border-[#2E2157] bg-[#0B0718]/92 p-3.5 sm:p-5 flex flex-col justify-between">
           {selectedNode ? (
             <>
               <div>
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#241A47] pb-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-400 font-mono tabular-nums">
                       <span>{selectedNode.id}</span>
@@ -784,11 +825,11 @@ export function OverviewTelemetry({
                       <span aria-hidden="true">·</span>
                       <span>{selectedNode.odpCode}</span>
                     </div>
-                    <h2 className="mt-0.5 text-sm sm:text-base font-semibold text-slate-100">
+                    <h2 className="mt-0.5 text-sm sm:text-base font-semibold text-white">
                       {selectedNode.name}
                     </h2>
                     <p className="mt-1 flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-300">
-                      <MapPin className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                      <MapPin className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
                       <span className="truncate">
                         {selectedNode.address}, {selectedNode.district}, {selectedNode.city}
                       </span>
@@ -802,7 +843,7 @@ export function OverviewTelemetry({
                         {getNodeStatusMeta(selectedNode.status).label}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-xl sm:text-2xl font-bold font-mono tabular-nums text-slate-100">
+                    <div className="mt-0.5 text-xl sm:text-2xl font-bold font-mono tabular-nums text-white">
                       {selectedNode.currentPingMs === null
                         ? 'Timeout'
                         : `${selectedNode.currentPingMs} ms`}
@@ -822,9 +863,9 @@ export function OverviewTelemetry({
                 </div>
               </div>
 
-              <div className="mt-3 sm:mt-4 border-t border-slate-800 pt-3 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="mt-3 sm:mt-4 border-t border-[#241A47] pt-3 flex flex-wrap items-center justify-between gap-2.5">
                 <span className="text-[11px] sm:text-xs text-slate-400">
-                  Uji deteksi & penerbitan struk CS otomatis:
+                  Uji deteksi &amp; penerbitan struk CS otomatis:
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <button
@@ -834,7 +875,7 @@ export function OverviewTelemetry({
                     className={`rounded-lg border px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap ${
                       selectedNode.faultMode === 'high_latency'
                         ? 'border-amber-500/50 bg-amber-500/20 text-amber-300'
-                        : 'border-slate-800 bg-slate-800/70 text-slate-200 hover:bg-slate-700'
+                        : 'border-[#32235C] bg-[#140E2A] text-slate-200 hover:border-cyan-400/50'
                     }`}
                   >
                     Simulasi Ping Tinggi
@@ -846,7 +887,7 @@ export function OverviewTelemetry({
                     className={`rounded-lg border px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap ${
                       selectedNode.faultMode === 'packet_loss'
                         ? 'border-amber-500/50 bg-amber-500/20 text-amber-300'
-                        : 'border-slate-800 bg-slate-800/70 text-slate-200 hover:bg-slate-700'
+                        : 'border-[#32235C] bg-[#140E2A] text-slate-200 hover:border-cyan-400/50'
                     }`}
                   >
                     Simulasi Packet Loss
@@ -857,8 +898,8 @@ export function OverviewTelemetry({
                     onClick={() => handleFault(selectedNode.id, 'outage')}
                     className={`rounded-lg border px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap ${
                       selectedNode.faultMode === 'outage' || selectedNode.faultMode === 'fiber_cut'
-                        ? 'border-red-500/50 bg-red-500/20 text-red-300'
-                        : 'border-slate-800 bg-slate-800/70 text-slate-200 hover:bg-slate-700'
+                        ? 'border-rose-500/50 bg-rose-500/20 text-rose-300'
+                        : 'border-[#32235C] bg-[#140E2A] text-slate-200 hover:border-rose-400/50'
                     }`}
                   >
                     Simulasi Putus (LOS)
@@ -883,12 +924,12 @@ export function OverviewTelemetry({
         </div>
 
         {/* Right: Proactive CS Queue & Receipt Status */}
-        <div className="xl:col-span-5 rounded-xl border border-slate-800 bg-slate-900 p-3.5 sm:p-5 flex flex-col justify-between">
+        <div className="xl:col-span-5 rounded-xl border border-[#2E2157] bg-[#0B0718]/92 p-3.5 sm:p-5 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex items-center justify-between border-b border-[#241A47] pb-3">
               <div>
-                <h2 className="text-xs sm:text-sm font-semibold text-slate-100">
-                  Antrean Auto-Lapor CS & Status Struk
+                <h2 className="text-xs sm:text-sm font-semibold text-white">
+                  Antrean Auto-Lapor CS &amp; Status Struk
                 </h2>
                 <p className="text-[11px] sm:text-xs text-slate-400">
                   Diterbitkan otomatis sebelum pelanggan melapor
@@ -897,7 +938,7 @@ export function OverviewTelemetry({
               <button
                 type="button"
                 onClick={onOpenReportsTab}
-                className="text-xs font-medium text-sky-400 hover:text-sky-300 whitespace-nowrap"
+                className="text-xs font-medium text-cyan-400 hover:text-cyan-300 whitespace-nowrap"
               >
                 Kelola Semua
               </button>
@@ -906,7 +947,7 @@ export function OverviewTelemetry({
             {openTickets.length === 0 ? (
               <div className="py-6 text-center">
                 <CheckCircle2 className="mx-auto h-6 w-6 text-emerald-400" />
-                <p className="mt-2 text-xs sm:text-sm font-medium text-slate-100">
+                <p className="mt-2 text-xs sm:text-sm font-medium text-white">
                   Semua Jaringan Normal
                 </p>
                 <p className="mt-1 text-[11px] sm:text-xs text-slate-400">
@@ -914,7 +955,7 @@ export function OverviewTelemetry({
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-800">
+              <div className="divide-y divide-[#241A47]">
                 {openTickets.slice(0, 3).map((ticket) => {
                   const ticketMeta = getTicketStatusMeta(ticket.status);
                   const receiptMeta = getReceiptStatusMeta(ticket.receiptStatus);
@@ -922,7 +963,7 @@ export function OverviewTelemetry({
                   return (
                     <div key={ticket.id} className="py-3 first:pt-3 last:pb-1">
                       <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs">
-                        <span className="font-mono font-medium text-sky-400 tabular-nums">
+                        <span className="font-mono font-medium text-cyan-400 tabular-nums">
                           {ticket.receiptNumber} · {ticket.odpCode}
                         </span>
                         <span className={`font-medium ${receiptMeta.textClass}`}>
@@ -930,7 +971,7 @@ export function OverviewTelemetry({
                         </span>
                       </div>
                       <div className="mt-1 flex items-center justify-between gap-2">
-                        <p className="text-xs sm:text-sm font-semibold text-slate-100">
+                        <p className="text-xs sm:text-sm font-semibold text-white">
                           {ticket.userName}
                         </p>
                         <span className="font-mono text-[11px] text-slate-400 tabular-nums">
@@ -953,16 +994,16 @@ export function OverviewTelemetry({
                           <button
                             type="button"
                             onClick={() => onOpenReceiptModal(ticket)}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#32235C] bg-[#140E2A] px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-cyan-400/50 whitespace-nowrap"
                           >
-                            <Receipt className="h-3 w-3 text-sky-400" />
+                            <Receipt className="h-3 w-3 text-cyan-400" />
                             <span>Struk</span>
                           </button>
                           {ticket.status === 'auto_reported' ? (
                             <button
                               type="button"
                               onClick={() => onOpenDispatchModal(ticket)}
-                              className="rounded-md bg-sky-500 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-sky-400 transition-colors whitespace-nowrap"
+                              className="rounded-full bg-gradient-to-r from-[#EC4899] via-[#D946EF] to-[#9333EA] px-3 py-1 text-xs font-semibold text-white hover:brightness-110 transition-all whitespace-nowrap"
                             >
                               Proses Pending
                             </button>
@@ -970,7 +1011,7 @@ export function OverviewTelemetry({
                             <button
                               type="button"
                               onClick={onOpenReportsTab}
-                              className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-slate-700 transition-colors whitespace-nowrap"
+                              className="rounded-md border border-[#32235C] bg-[#140E2A] px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-cyan-400/50 transition-colors whitespace-nowrap"
                             >
                               Pantau
                             </button>
@@ -984,7 +1025,7 @@ export function OverviewTelemetry({
             )}
           </div>
 
-          <div className="mt-3 sm:mt-4 border-t border-slate-800 pt-3">
+          <div className="mt-3 sm:mt-4 border-t border-[#241A47] pt-3">
             <p className="text-[11px] sm:text-xs font-medium text-slate-400">
               Log Pengiriman Proaktif CS
             </p>
@@ -1003,19 +1044,19 @@ export function OverviewTelemetry({
         </div>
       </section>
 
-      {/* 5. Full-Width Telemetry Matrix Table (Ringkas di Seluler) */}
-      <section className="rounded-xl border border-slate-800 bg-slate-900 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-3.5 py-3 sm:px-6 sm:py-4">
+      {/* 5. Full-Width Telemetry Matrix Table */}
+      <section className="rounded-xl border border-[#2E2157] bg-[#0B0718]/92 overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#241A47] px-3.5 py-3 sm:px-6 sm:py-4">
           <div>
-            <h2 className="text-xs sm:text-sm font-semibold text-slate-100">
-              Matriks Aktivitas Jaringan & Alamat Pengguna
+            <h2 className="text-xs sm:text-sm font-semibold text-white">
+              Matriks Aktivitas Jaringan &amp; Alamat Pengguna
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-400">
-              Klik baris pengguna untuk memfokuskan topologi, tiket teknisi & grafik ping real-time
+              Klik baris pengguna untuk memfokuskan topologi 3D, tiket teknisi &amp; grafik ping real-time
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-950 p-1 border border-slate-800">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#060312] p-1 border border-[#2E2157]">
             {(
               [
                 { id: 'all', label: 'Semua' },
@@ -1030,7 +1071,7 @@ export function OverviewTelemetry({
                 onClick={() => setStatusFilter(tab.id)}
                 className={`rounded-md px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-medium transition-all whitespace-nowrap ${
                   statusFilter === tab.id
-                    ? 'bg-sky-500 text-slate-950 font-semibold'
+                    ? 'bg-gradient-to-r from-[#EC4899] via-[#D946EF] to-[#9333EA] text-white font-semibold'
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
@@ -1043,18 +1084,18 @@ export function OverviewTelemetry({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-950 text-[10px] sm:text-[11px] font-semibold text-slate-400">
+              <tr className="border-b border-[#241A47] bg-[#060312] text-[10px] sm:text-[11px] font-semibold text-slate-400">
                 <th className="py-2.5 pl-3.5 sm:pl-6 pr-2.5">Pengguna</th>
-                <th className="py-2.5 px-2.5">Alamat & Lokasi ODP</th>
-                <th className="hidden md:table-cell py-2.5 px-3">IP & Paket</th>
+                <th className="py-2.5 px-2.5">Alamat &amp; Lokasi ODP</th>
+                <th className="hidden md:table-cell py-2.5 px-3">IP &amp; Paket</th>
                 <th className="hidden sm:table-cell py-2.5 px-3">Grafik Ping</th>
                 <th className="py-2.5 px-2.5 text-right">Ping</th>
                 <th className="hidden lg:table-cell py-2.5 px-3 text-right">Loss / Jitter</th>
-                <th className="py-2.5 px-2.5">Status & Penyebab</th>
+                <th className="py-2.5 px-2.5">Status &amp; Penyebab</th>
                 <th className="py-2.5 pl-2.5 pr-3.5 sm:pr-6 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80 text-xs sm:text-sm">
+            <tbody className="divide-y divide-[#241A47]/80 text-xs sm:text-sm">
               {filteredNodes.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-sm text-slate-400">
@@ -1070,14 +1111,14 @@ export function OverviewTelemetry({
                       key={node.id}
                       onClick={() => onSelectNode(node.id)}
                       className={`cursor-pointer transition-colors ${
-                        isSelected ? 'bg-sky-500/10' : 'hover:bg-slate-800/60'
+                        isSelected ? 'bg-cyan-500/10' : 'hover:bg-[#140E2A]/75'
                       }`}
                     >
                       <td className="py-2.5 sm:py-3 pl-3.5 sm:pl-6 pr-2.5 align-middle">
-                        <div className="font-medium text-slate-100 flex items-center gap-1.5">
+                        <div className="font-medium text-white flex items-center gap-1.5">
                           <span className="truncate max-w-[120px] sm:max-w-none">{node.name}</span>
                           {node.isCurrentUserDevice && (
-                            <Radio className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                            <Radio className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
                           )}
                         </div>
                         <div className="text-[10px] sm:text-xs text-slate-400 font-mono tabular-nums">
@@ -1090,7 +1131,7 @@ export function OverviewTelemetry({
                         </div>
                         <div className="text-[10px] sm:text-xs text-slate-400 truncate">
                           {node.district}, {node.city} ·{' '}
-                          <span className="font-mono text-sky-400">{node.odpCode}</span>
+                          <span className="font-mono text-cyan-400">{node.odpCode}</span>
                         </div>
                       </td>
                       <td className="hidden md:table-cell py-3 px-3 align-middle">
@@ -1106,7 +1147,7 @@ export function OverviewTelemetry({
                         <span
                           className={
                             node.currentPingMs === null
-                              ? 'text-red-400'
+                              ? 'text-rose-400'
                               : node.currentPingMs > node.thresholdMs
                                 ? 'text-amber-400'
                                 : 'text-emerald-400'
@@ -1138,7 +1179,7 @@ export function OverviewTelemetry({
                             type="button"
                             disabled={busyNodeId === node.id}
                             onClick={() => handleFault(node.id, 'outage')}
-                            className="rounded-md border border-slate-800 bg-slate-800/70 px-2 py-1 sm:px-2.5 text-[11px] sm:text-xs font-medium text-slate-200 hover:bg-slate-700 whitespace-nowrap"
+                            className="rounded-md border border-[#32235C] bg-[#140E2A] px-2 py-1 sm:px-2.5 text-[11px] sm:text-xs font-medium text-slate-200 hover:border-fuchsia-400/50 whitespace-nowrap"
                           >
                             Uji Gangguan
                           </button>

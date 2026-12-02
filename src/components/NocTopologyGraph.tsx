@@ -38,9 +38,9 @@ export function NocTopologyGraph({
         };
       case 'pending_repair':
         return {
-          fill: '#164E63',
-          stroke: '#38BDF8',
-          line: '#0EA5E9',
+          fill: '#083344',
+          stroke: '#22D3EE',
+          line: '#06B6D4',
           text: '#FFFFFF',
         };
     }
@@ -70,11 +70,12 @@ export function NocTopologyGraph({
             <path
               d="M 24 0 L 0 0 0 24"
               fill="none"
-              stroke="#1E293B"
+              stroke="#241A47"
               strokeWidth="0.7"
             />
           </pattern>
         </defs>
+        <rect width={viewW} height={viewH} fill="#060312" rx="6" />
         <rect width={viewW} height={viewH} fill="url(#nocGrid)" rx="6" />
 
         {/* Regional OLTs and Connected User Nodes */}
@@ -85,7 +86,7 @@ export function NocTopologyGraph({
           const hasIssue = cityNodes.some(
             (n) => n.status === 'degraded' || n.status === 'pending_repair'
           );
-          const trunkColor = hasOutage ? '#EF4444' : hasIssue ? '#F59E0B' : '#38BDF8';
+          const trunkColor = hasOutage ? '#EF4444' : hasIssue ? '#F59E0B' : '#22D3EE';
 
           return (
             <g key={city}>
@@ -165,7 +166,7 @@ export function NocTopologyGraph({
                 width="112"
                 height="28"
                 rx="4"
-                fill="#0F172A"
+                fill="#0B0718"
                 stroke={trunkColor}
                 strokeWidth="1.4"
               />
@@ -196,8 +197,8 @@ export function NocTopologyGraph({
           width="176"
           height="32"
           rx="5"
-          fill="#0C4A6E"
-          stroke="#38BDF8"
+          fill="#2E1065"
+          stroke="#D946EF"
           strokeWidth="1.5"
         />
         <text
@@ -212,9 +213,9 @@ export function NocTopologyGraph({
           x={coreX}
           y={coreY + 10}
           textAnchor="middle"
-          className="fill-sky-200 font-mono text-[8.5px]"
+          className="fill-cyan-200 font-mono text-[8.5px]"
         >
-          Pemantauan Real-Time & Auto-CS
+          Pemantauan Real-Time &amp; Auto-CS
         </text>
       </svg>
     </div>

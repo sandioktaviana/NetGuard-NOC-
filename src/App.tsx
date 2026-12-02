@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, AlertCircle, CheckCircle2, MapPin, Users, Wrench, X } from 'lucide-react';
 import { LocationMapView } from './components/LocationMapView';
+import { LoginLanding } from './components/LoginLanding';
 import { AddUserModal, DispatchRepairModal } from './components/Modals';
+import { NocAssistantWidget } from './components/NocAssistantWidget';
 import { OverviewTelemetry } from './components/OverviewTelemetry';
 import { PendingReportsView } from './components/PendingReportsView';
 import { ReceiptModal } from './components/ReceiptModal';
 import { Sidebar, type ActiveTab } from './components/Sidebar';
+import { SpaceBackdrop3D } from './components/three/SpaceBackdrop3D';
 import { TopBar } from './components/TopBar';
 import { UsersDirectoryView } from './components/UsersDirectoryView';
 import type { AutoReportConfig, FaultMode, IssueTicket, MonitoringSnapshot } from './types';
@@ -18,8 +21,16 @@ interface ToastBanner {
   tone: 'info' | 'alert';
 }
 
-export default function App() {
+const SESSION_KEY = 'netguard_operator_session';
 
+export default function App() {
+  const [operatorSession, setOperatorSession] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(SESSION_KEY);
+    } catch {
+      return null;
+    }
+  });
   const [snapshot, setSnapshot] = useState<MonitoringSnapshot | null>(null);
   const [streamConnected, setStreamConnected] = useState(false);
   const [standaloneMode, setStandaloneMode] = useState(false);
@@ -432,69 +443,106 @@ export default function App() {
     [receiptTicketId, snapshot]
   );
 
-  return (
-    <div className="min-h-screen flex bg-slate-950 text-slate-100">
-      <Sidebar
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        openTicketsCount={openTicketsCount}
-        pendingCount={pendingCount}
-        streamConnected={streamConnected}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-      />
+  const handleLoginSuccess = useCallback((operatorId: string) => {
+    try {
+      localStorage.setItem(SESSION_KEY, operatorId);
+    } catch {
+      // ignore storage failure
+    }
+    setOperatorSession(operatorId);
+  }, []);
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <TopBar
+  const handleLogout = useCallback(() => {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+    } catch {
+      // ignore storage failure
+    }
+    setOperatorSession(null);
+  }, []);
+
+  if (!operatorSession) {
+    return (
+      <>
+        <LoginLanding onLoginSuccess={handleLoginSuccess} />
+        <NocAssistantWidget
+          loggedIn={false}
           activeTab={activeTab}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onOpenMenu={() => setMobileMenuOpen(true)}
-          onOpenAddUser={() => setAddUserOpen(true)}
-          onDetectMyConnection={handleDetectMyConnection}
-          probingSelf={probingSelf}
-          myPingMs={myPingMs}
+          selectedNodeId={selectedNodeId}
+          standaloneMode={standaloneMode}
+        />
+      </>
+    );
+  }
+
+  return (
+    <div className="relative min-h-screen flex bg-[#05030A] text-slate-100">
+      <SpaceBackdrop3D />
+
+      <div className="relative z-10 flex w-full min-h-screen">
+        <Sidebar
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          openTicketsCount={openTicketsCount}
+          pendingCount={pendingCount}
+          streamConnected={streamConnected}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        {/* Proactive Alert Notification Banner */}
-        {toast && (
-          <div className="mx-4 sm:mx-6 mt-4 rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 shadow-lg flex items-start justify-between gap-3">
-            <div className="flex items-start gap-3">
-              {toast.tone === 'alert' ? (
-                <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
-              ) : (
-                <CheckCircle2 className="h-5 w-5 text-sky-400 shrink-0 mt-0.5" />
-              )}
-              <div className="text-xs">
-                <p className="font-semibold text-slate-100">{toast.title}</p>
-                <p className="mt-0.5 text-slate-300">{toast.detail}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              className="p-1 text-slate-400 hover:text-slate-100"
-              aria-label="Tutup notifikasi"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
+        <div className="flex-1 flex flex-col min-w-0">
+          <TopBar
+            activeTab={activeTab}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onOpenMenu={() => setMobileMenuOpen(true)}
+            onOpenAddUser={() => setAddUserOpen(true)}
+            onDetectMyConnection={handleDetectMyConnection}
+            probingSelf={probingSelf}
+            myPingMs={myPingMs}
+            operatorId={operatorSession}
+            onLogout={handleLogout}
+          />
 
-        <main className="flex-1 p-3 sm:p-6 pb-20 lg:pb-6 max-w-[1440px] w-full mx-auto">
-          {!snapshot ? (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {[1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    className="h-28 rounded-xl border border-slate-800 bg-slate-900 animate-pulse"
-                  />
-                ))}
+          {/* Proactive Alert Notification Banner */}
+          {toast && (
+            <div className="mx-4 sm:mx-6 mt-4 rounded-xl border border-[#32235C] bg-[#0B0718]/95 px-4 py-3 shadow-lg flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                {toast.tone === 'alert' ? (
+                  <AlertCircle className="h-5 w-5 text-rose-400 shrink-0 mt-0.5" />
+                ) : (
+                  <CheckCircle2 className="h-5 w-5 text-cyan-400 shrink-0 mt-0.5" />
+                )}
+                <div className="text-xs">
+                  <p className="font-semibold text-white">{toast.title}</p>
+                  <p className="mt-0.5 text-slate-300">{toast.detail}</p>
+                </div>
               </div>
-              <div className="h-80 rounded-xl border border-slate-800 bg-slate-900 animate-pulse" />
+              <button
+                type="button"
+                onClick={() => setToast(null)}
+                className="p-1 text-slate-400 hover:text-white"
+                aria-label="Tutup notifikasi"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-          ) : (
+          )}
+
+          <main className="flex-1 p-3 sm:p-6 pb-20 lg:pb-6 max-w-[1440px] w-full mx-auto">
+            {!snapshot ? (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div
+                      key={i}
+                      className="h-28 rounded-xl border border-[#2E2157] bg-[#0B0718]/90"
+                    />
+                  ))}
+                </div>
+                <div className="h-80 rounded-xl border border-[#2E2157] bg-[#0B0718]/90" />
+              </div>
+            ) : (
             <>
               {activeTab === 'overview' && (
                 <OverviewTelemetry
@@ -560,6 +608,7 @@ export default function App() {
             </>
           )}
         </main>
+        </div>
       </div>
 
       <AddUserModal
@@ -583,7 +632,7 @@ export default function App() {
       {/* Quick Bottom Navigation for Mobile / Cellular Screens */}
       <nav
         aria-label="Navigasi cepat seluler"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-4 border-t border-slate-800 bg-slate-950/95 backdrop-blur print:hidden"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-4 border-t border-[#2E2157] bg-[#080514]/95 print:hidden"
       >
         {(
           [
@@ -601,13 +650,13 @@ export default function App() {
               type="button"
               onClick={() => setActiveTab(item.id)}
               className={`relative flex flex-col items-center justify-center py-2 px-1 text-[10px] font-medium transition-colors ${
-                isActive ? 'text-sky-400 bg-sky-500/10' : 'text-slate-400 hover:text-slate-200'
+                isActive ? 'text-cyan-300 bg-cyan-500/15' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <div className="relative">
                 <Icon className="h-4 w-4" />
                 {'count' in item && typeof item.count === 'number' && item.count > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 font-mono text-[9px] font-bold text-red-400 tabular-nums">
+                  <span className="absolute -top-1.5 -right-2.5 font-mono text-[9px] font-bold text-rose-400 tabular-nums">
                     {item.count}
                   </span>
                 )}
@@ -617,6 +666,13 @@ export default function App() {
           );
         })}
       </nav>
+
+      <NocAssistantWidget
+        loggedIn={true}
+        activeTab={activeTab}
+        selectedNodeId={selectedNodeId}
+        standaloneMode={standaloneMode}
+      />
     </div>
   );
 }

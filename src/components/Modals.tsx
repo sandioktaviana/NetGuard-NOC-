@@ -96,21 +96,21 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-user-title"
-        className="w-full max-w-lg rounded-xl border border-slate-800 bg-slate-900 shadow-2xl overflow-hidden"
+        className="w-full max-w-lg rounded-2xl border border-[#2E2157] bg-[#0B0718] shadow-2xl overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
-          <h2 id="add-user-title" className="text-base font-semibold text-slate-100">
-            Tambah Pengguna & Alamat Pemantauan
+        <div className="flex items-center justify-between border-b border-[#241A47] px-6 py-4">
+          <h2 id="add-user-title" className="text-base font-semibold text-white">
+            Tambah Pengguna &amp; Alamat Pemantauan
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-100"
+            className="p-1 text-slate-400 hover:text-white"
             aria-label="Tutup dialog"
           >
             <X className="h-5 w-5" />
@@ -119,7 +119,7 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-sm">
           {error && (
-            <div className="rounded-lg border border-red-500/40 bg-red-950/40 px-3 py-2 text-xs text-red-300">
+            <div className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs text-rose-300">
               {error}
             </div>
           )}
@@ -135,7 +135,7 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Contoh: Toko Buku Merdeka"
-                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
               />
             </div>
             <div>
@@ -147,7 +147,7 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+62 812-3456-7890"
-                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
               />
             </div>
           </div>
@@ -160,7 +160,7 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
               <button
                 type="button"
                 onClick={handleGetLocation}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-400 hover:text-sky-300"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-400 hover:text-cyan-300"
               >
                 <LocateFixed className="h-3 w-3" />
                 <span>Ambil GPS Lokasi</span>
@@ -172,7 +172,7 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Contoh: Jl. Diponegoro No. 25, RT 02/RW 05"
-              className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
             />
             {geoStatus && <p className="mt-1 text-[11px] text-slate-400">{geoStatus}</p>}
           </div>
@@ -185,7 +185,7 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
                 placeholder="Coblong"
-                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
               />
             </div>
             <div>
@@ -193,7 +193,7 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
               <select
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs text-slate-100 focus:border-cyan-400 focus:outline-none"
               >
                 <option value="Jakarta Selatan">Jakarta Selatan</option>
                 <option value="Jakarta Pusat">Jakarta Pusat</option>
@@ -209,7 +209,7 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
                 value={odpCode}
                 onChange={(e) => setOdpCode(e.target.value)}
                 placeholder="Otomatis jika kosong"
-                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
               />
             </div>
           </div>
@@ -222,7 +222,7 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
                 value={ipAddress}
                 onChange={(e) => setIpAddress(e.target.value)}
                 placeholder="Otomatis jika kosong"
-                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
               />
             </div>
             <div>
@@ -230,7 +230,7 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
               <select
                 value={plan}
                 onChange={(e) => setPlan(e.target.value)}
-                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs text-slate-100 focus:border-cyan-400 focus:outline-none"
               >
                 <option value="Fiber Home 75 Mbps">Fiber Home 75 Mbps</option>
                 <option value="Fiber Home 100 Mbps">Fiber Home 100 Mbps</option>
@@ -249,23 +249,23 @@ export function AddUserModal({ open, onClose, onSubmit }: AddUserModalProps) {
                 max={500}
                 value={thresholdMs}
                 onChange={(e) => setThresholdMs(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-100 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs font-mono text-slate-100 focus:border-cyan-400 focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-4">
+          <div className="flex items-center justify-end gap-3 border-t border-[#241A47] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-800 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-700"
+              className="rounded-lg border border-[#32235C] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-[#140E2A]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+              className="rounded-full bg-gradient-to-r from-[#EC4899] via-[#D946EF] to-[#9333EA] px-5 py-2 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-60"
             >
               {saving ? 'Menyimpan...' : 'Mulai Pantau Pengguna'}
             </button>
@@ -314,21 +314,21 @@ export function DispatchRepairModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="dispatch-title"
-        className="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 shadow-2xl overflow-hidden"
+        className="w-full max-w-md rounded-2xl border border-[#2E2157] bg-[#0B0718] shadow-2xl overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
-          <h2 id="dispatch-title" className="text-base font-semibold text-slate-100">
-            Tugaskan Teknisi & Tandai Pending
+        <div className="flex items-center justify-between border-b border-[#241A47] px-6 py-4">
+          <h2 id="dispatch-title" className="text-base font-semibold text-white">
+            Tugaskan Teknisi &amp; Tandai Pending
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-slate-100"
+            className="p-1 text-slate-400 hover:text-white"
             aria-label="Tutup dialog"
           >
             <X className="h-5 w-5" />
@@ -336,11 +336,11 @@ export function DispatchRepairModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 space-y-1">
-            <div className="font-mono font-medium text-sky-400">
+          <div className="rounded-lg border border-[#2E2157] bg-[#060312] p-3 space-y-1">
+            <div className="font-mono font-medium text-cyan-400">
               {ticket.receiptNumber} · {ticket.odpCode}
             </div>
-            <div className="text-sm font-semibold text-slate-100">{ticket.userName}</div>
+            <div className="text-sm font-semibold text-white">{ticket.userName}</div>
             <div className="text-slate-400">
               {ticket.address}, {ticket.city}
             </div>
@@ -351,7 +351,7 @@ export function DispatchRepairModal({
             <select
               value={technician}
               onChange={(e) => setTechnician(e.target.value)}
-              className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs text-slate-100 focus:border-cyan-400 focus:outline-none"
             >
               {TECHNICIANS.map((t) => (
                 <option key={t} value={t}>
@@ -368,7 +368,7 @@ export function DispatchRepairModal({
             <select
               value={eta}
               onChange={(e) => setEta(e.target.value)}
-              className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs text-slate-100 focus:border-cyan-400 focus:outline-none"
             >
               <option value="20 menit">20 menit</option>
               <option value="45 menit">45 menit</option>
@@ -386,22 +386,22 @@ export function DispatchRepairModal({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Contoh: Bawa alat OTDR dan kabel dropcore cadangan ke lokasi..."
-              className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+              className="w-full rounded-lg border border-[#32235C] bg-[#060312] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-4">
+          <div className="flex items-center justify-end gap-3 border-t border-[#241A47] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-800 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-700"
+              className="rounded-lg border border-[#32235C] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-[#140E2A]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-60"
+              className="rounded-full bg-gradient-to-r from-[#EC4899] via-[#D946EF] to-[#9333EA] px-5 py-2 text-xs font-semibold text-white hover:brightness-110 disabled:opacity-60"
             >
               {submitting ? 'Memproses...' : 'Aktifkan Status Pending'}
             </button>

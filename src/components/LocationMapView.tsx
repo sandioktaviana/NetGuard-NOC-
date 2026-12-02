@@ -64,23 +64,23 @@ export function LocationMapView({
       case 'down':
         return <WifiOff className="h-4 w-4 text-red-400" />;
       case 'pending_repair':
-        return <Wrench className="h-4 w-4 text-sky-400" />;
+        return <Wrench className="h-4 w-4 text-cyan-400" />;
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900 px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#2E2157] bg-[#0B0718]/92 px-6 py-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-100">
-            Sebaran Lokasi & Alamat Titik Jaringan
+          <h2 className="text-base font-semibold text-white">
+            Sebaran Lokasi &amp; Alamat Titik Jaringan
           </h2>
           <p className="text-xs text-slate-400">
             Pilih pin lokasi pada peta untuk memeriksa alamat lengkap, ODP, dan status ping secara langsung
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-950 p-1 border border-slate-800">
+        <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[#060312] p-1 border border-[#2E2157]">
           {cities.map((city) => (
             <button
               key={city}
@@ -88,7 +88,7 @@ export function LocationMapView({
               onClick={() => setCityFilter(city)}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all whitespace-nowrap ${
                 cityFilter === city
-                  ? 'bg-sky-500 text-slate-950 font-semibold'
+                  ? 'bg-gradient-to-r from-[#EC4899] via-[#D946EF] to-[#9333EA] text-white font-semibold'
                   : 'text-slate-300 hover:text-white'
               }`}
             >
@@ -99,9 +99,9 @@ export function LocationMapView({
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-        <div className="xl:col-span-7 rounded-xl border border-slate-800 bg-slate-900 p-6 flex flex-col justify-between">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
-            <span className="text-sm font-semibold text-slate-100">
+        <div className="xl:col-span-7 rounded-xl border border-[#2E2157] bg-[#0B0718]/92 p-6 flex flex-col justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#241A47]">
+            <span className="text-sm font-semibold text-white">
               Peta Topologi Lokasi Pelanggan
             </span>
             <div className="flex items-center gap-4 text-xs text-slate-300">
@@ -114,17 +114,17 @@ export function LocationMapView({
                 Ping Tinggi
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
                 Putus
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
+                <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" />
                 Pending Perbaikan
               </span>
             </div>
           </div>
 
-          <div className="relative mt-4 w-full overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
+          <div className="relative mt-4 w-full overflow-hidden rounded-lg border border-[#2E2157] bg-[#060312]">
             <svg viewBox="0 0 100 72" className="w-full h-auto block" role="img" aria-label="Peta sebaran lokasi pelanggan">
               {Array.from({ length: 10 }).map((_, idx) => (
                 <line
@@ -133,7 +133,7 @@ export function LocationMapView({
                   y1={0}
                   x2={(idx + 1) * 10}
                   y2={72}
-                  stroke="#1E293B"
+                  stroke="#241A47"
                   strokeWidth="0.2"
                 />
               ))}
@@ -144,15 +144,15 @@ export function LocationMapView({
                   y1={(idx + 1) * 10}
                   x2={100}
                   y2={(idx + 1) * 10}
-                  stroke="#1E293B"
+                  stroke="#241A47"
                   strokeWidth="0.2"
                 />
               ))}
 
               <polyline
                 fill="none"
-                stroke="#38BDF8"
-                strokeOpacity="0.4"
+                stroke="#22D3EE"
+                strokeOpacity="0.45"
                 strokeWidth="0.6"
                 strokeDasharray="1.2 1.2"
                 points="29,26 36,42 51,55 65,52 80,35"
@@ -166,9 +166,9 @@ export function LocationMapView({
                     width={zone.w}
                     height={zone.h * 0.72}
                     rx={2}
-                    fill="#0F172A"
-                    fillOpacity={0.75}
-                    stroke="#334155"
+                    fill="#0B0718"
+                    fillOpacity={0.85}
+                    stroke="#32235C"
                     strokeWidth="0.3"
                   />
                   <text
@@ -236,28 +236,28 @@ export function LocationMapView({
                 onClick={() => onSelectNode(node.id)}
                 className={`text-left rounded-lg border p-2.5 transition-colors ${
                   selectedNode?.id === node.id
-                    ? 'border-sky-500 bg-sky-500/10'
-                    : 'border-slate-800 bg-slate-950/60 hover:bg-slate-800/60'
+                    ? 'border-cyan-400 bg-cyan-500/15'
+                    : 'border-[#2E2157] bg-[#090616]/90 hover:bg-[#140E2A]'
                 }`}
               >
-                <div className="font-mono text-[11px] text-sky-400">{node.odpCode}</div>
-                <div className="mt-0.5 font-medium text-slate-100 truncate">{node.name}</div>
+                <div className="font-mono text-[11px] text-cyan-400">{node.odpCode}</div>
+                <div className="mt-0.5 font-medium text-white truncate">{node.name}</div>
                 <div className="mt-0.5 text-[11px] text-slate-400 truncate">{node.city}</div>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="xl:col-span-5 rounded-xl border border-slate-800 bg-slate-900 p-6 flex flex-col justify-between">
+        <div className="xl:col-span-5 rounded-xl border border-[#2E2157] bg-[#0B0718]/92 p-6 flex flex-col justify-between">
           {selectedNode ? (
             <>
               <div>
-                <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
+                <div className="flex items-start justify-between gap-3 border-b border-[#241A47] pb-4">
                   <div>
                     <div className="text-xs font-mono text-slate-400 tabular-nums">
                       {selectedNode.id} · {selectedNode.odpCode}
                     </div>
-                    <h3 className="mt-1 text-lg font-semibold text-slate-100">
+                    <h3 className="mt-1 text-lg font-semibold text-white">
                       {selectedNode.name}
                     </h3>
                   </div>
@@ -271,9 +271,9 @@ export function LocationMapView({
                   </span>
                 </div>
 
-                <dl className="mt-4 space-y-2.5 text-xs border-b border-slate-800 pb-4">
+                <dl className="mt-4 space-y-2.5 text-xs border-b border-[#241A47] pb-4">
                   <div className="flex items-start gap-2.5">
-                    <MapPin className="h-4 w-4 text-sky-400 shrink-0 mt-0.5" />
+                    <MapPin className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
                     <div>
                       <dt className="text-slate-400">Alamat Lengkap</dt>
                       <dd className="font-medium text-slate-100 mt-0.5">
@@ -282,9 +282,9 @@ export function LocationMapView({
                     </div>
                   </div>
                   <div className="flex items-start gap-2.5">
-                    <Phone className="h-4 w-4 text-sky-400 shrink-0 mt-0.5" />
+                    <Phone className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
                     <div>
-                      <dt className="text-slate-400">Kontak Pelanggan & Koordinat GPS</dt>
+                      <dt className="text-slate-400">Kontak Pelanggan &amp; Koordinat GPS</dt>
                       <dd className="font-mono text-slate-200 mt-0.5 tabular-nums">
                         {selectedNode.phone} · {selectedNode.coordinates.lat},{' '}
                         {selectedNode.coordinates.lng}
@@ -296,7 +296,7 @@ export function LocationMapView({
                 <div className="mt-4">
                   <div className="flex items-center justify-between text-xs mb-2">
                     <span className="font-medium text-slate-300">Latensi Real-Time</span>
-                    <span className="font-mono font-semibold text-sky-400 tabular-nums">
+                    <span className="font-mono font-semibold text-cyan-400 tabular-nums">
                       {selectedNode.currentPingMs === null
                         ? 'Timeout (100% Loss)'
                         : `${selectedNode.currentPingMs} ms · Loss ${selectedNode.packetLossPct}%`}
@@ -327,29 +327,29 @@ export function LocationMapView({
                       <button
                         type="button"
                         onClick={() => onOpenDispatchModal(activeTicketForSelected)}
-                        className="mt-2.5 rounded-md bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400"
+                        className="mt-2.5 rounded-full bg-gradient-to-r from-[#EC4899] via-[#D946EF] to-[#9333EA] px-3.5 py-1.5 text-xs font-semibold text-white hover:brightness-110"
                       >
-                        Tetapkan Teknisi & Tandai Pending
+                        Tetapkan Teknisi &amp; Tandai Pending
                       </button>
                     )}
                   </div>
                 )}
               </div>
 
-              <div className="mt-4 border-t border-slate-800 pt-4 flex flex-wrap gap-2">
+              <div className="mt-4 border-t border-[#241A47] pt-4 flex flex-wrap gap-2">
                 {selectedNode.faultMode === 'none' ? (
                   <>
                     <button
                       type="button"
                       onClick={() => onTriggerFault(selectedNode.id, 'high_latency')}
-                      className="rounded-lg border border-slate-800 bg-slate-800/70 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                      className="rounded-lg border border-[#32235C] bg-[#140E2A] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-400/50"
                     >
                       Uji Ping Tinggi
                     </button>
                     <button
                       type="button"
                       onClick={() => onTriggerFault(selectedNode.id, 'outage')}
-                      className="rounded-lg border border-red-500/40 bg-red-950/30 text-red-300 px-3 py-1.5 text-xs font-medium hover:bg-red-950/50"
+                      className="rounded-lg border border-rose-500/40 bg-rose-950/30 text-rose-300 px-3 py-1.5 text-xs font-medium hover:bg-rose-950/50"
                     >
                       Uji Koneksi Putus
                     </button>

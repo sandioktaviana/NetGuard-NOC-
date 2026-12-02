@@ -74,8 +74,8 @@ export function getNodeStatusMeta(status: NodeStatus): {
     case 'pending_repair':
       return {
         label: 'Pending Perbaikan',
-        textClass: 'text-sky-400',
-        dotColor: '#38BDF8',
+        textClass: 'text-cyan-400',
+        dotColor: '#22D3EE',
       };
   }
 }
